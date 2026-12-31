@@ -1,5 +1,5 @@
 (() => {
-  const factoryMoneyLabel = (kind) => kind === 'cash' ? 'نقدية' : kind === 'bank' ? 'بنك' : (kind || '—');
+  const factoryMoneyLabel = (kind) => kind === 'cash' ? 'Cash' : kind === 'bank' ? 'Bank' : (kind || '—');
 
   window.expensesView = async function expensesViewV1() {
     const [expenses, categories, accounts, moneyBalances] = await Promise.all([
@@ -26,13 +26,13 @@
           <td><b>${escapeHtml(e.expense_number)}</b></td>
           <td>${escapeHtml(e.expense_date || '—')}</td>
           <td>${escapeHtml(category?.name || '—')}</td>
-          <td>${e.cost_type === 'fixed' ? 'ثابت' : e.cost_type === 'variable' ? 'متغير' : escapeHtml(e.cost_type || '—')}</td>
+          <td>${e.cost_type === 'fixed' ? 'Fixed' : e.cost_type === 'variable' ? 'Variable' : escapeHtml(e.cost_type || '—')}</td>
           <td><b>${money(e.amount)}</b></td>
           <td>${escapeHtml(account?.name || '—')}</td>
           <td>${escapeHtml(e.description || '—')}</td>
           <td>${e.reversal_of_id
-            ? '<span class="status-pill neutral">مستند إلغاء</span>'
-            : `<button type="button" class="table-button" data-cancel-expense="${escapeHtml(e.id)}" data-cancel-label="${escapeHtml(e.expense_number)}">إلغاء</button>`}</td>
+            ? '<span class="status-pill neutral">مستند Cancel</span>'
+            : `<button type="button" class="table-button" data-cancel-expense="${escapeHtml(e.id)}" data-cancel-label="${escapeHtml(e.expense_number)}">Cancel</button>`}</td>
         </tr>`;
       });
 
@@ -41,8 +41,8 @@
       .sort((a, b) => Number(b.active) - Number(a.active) || String(a.name || '').localeCompare(String(b.name || '')))
       .map((c) => `<tr>
         <td><b>${escapeHtml(c.name)}</b></td>
-        <td>${c.default_cost_type === 'variable' ? 'متغير' : 'ثابت'}</td>
-        <td>${c.active ? '<span class="status-pill ok">نشط</span>' : '<span class="status-pill neutral">موقوف</span>'}</td>
+        <td>${c.default_cost_type === 'variable' ? 'Variable' : 'Fixed'}</td>
+        <td>${c.active ? '<span class="status-pill ok">Active</span>' : '<span class="status-pill neutral">موقوف</span>'}</td>
       </tr>`);
 
     const accountRows = activeAccounts.map((a) => {
@@ -57,56 +57,56 @@
     document.getElementById('view').innerHTML = `
       <div class="hero">
         <div>
-          <h2>المصروفات</h2>
-          <p>المصروف حركة مالية مستقلة وتُنشئ خروجًا من حساب النقدية/البنك المختار.</p>
+          <h2>Expenses</h2>
+          <p>An expense is a standalone cash movement that debits the selected cash/bank account.</p>
         </div>
         <div class="hero-actions">
-          <button class="button secondary" id="openExpenseCategoryForm">＋ تصنيف مصروف</button>
-          <button class="button" id="openExpenseForm">＋ تسجيل مصروف</button>
+          <button class="button secondary" id="openExpenseCategoryForm">＋ Expense category</button>
+          <button class="button" id="openExpenseForm">＋ Record expense</button>
         </div>
       </div>
 
       <div class="stats-grid">
-        ${statCard('▥','إجمالي المصروفات',money(total),`${qty(expenses.length)} حركة`)}
-        ${statCard('●','مصروفات ثابتة',money(fixedTotal),'لا تدخل في تكلفة الموديل')}
-        ${statCard('↗','مصروفات متغيرة',money(variableTotal),'منفصلة عن تكلفة الموديل')}
-        ${statCard('▣','حسابات الدفع',qty(activeAccounts.length),'نقدية / بنك نشطة')}
+        ${statCard('▥','Total expenses',money(total),`${qty(expenses.length)} transactions`)}
+        ${statCard('●','Fixed expenses',money(fixedTotal),'Not included in style cost')}
+        ${statCard('↗','Variable expenses',money(variableTotal),'Separate from style cost')}
+        ${statCard('▣','Payment accounts',qty(activeAccounts.length),'Active cash / bank')}
       </div>
 
       ${!activeCategories.length ? `
         <div class="panel note-panel">
           <h3>ابدأ بإعداد تصنيف مصروف</h3>
-          <p>لا توجد تصنيفات نشطة حاليًا. أضف تصنيفًا مثل كهرباء، إيجار، صيانة أو خامات تشغيلية ثم سجّل الحركة.</p>
+          <p>لا توجد تصنيفات Activeة حاليًا. أضف تصنيفًا مثل Electricity، Rent، Maintenance أو خامات تشغيلية ثم سجّل الحركة.</p>
           <button class="button secondary" id="openExpenseCategoryEmpty">＋ إضافة أول تصنيف</button>
         </div>` : ''}
 
       ${!activeAccounts.length ? `
         <div class="panel note-panel">
-          <h3>لا يوجد حساب نقدية/بنك</h3>
-          <p>لا يمكن ترحيل مصروف بدون حساب دفع. أنشئ الحساب من شاشة الحسابات ثم أضف الرصيد الافتتاحي من مسار الإعداد.</p>
-          <button class="button secondary" data-add-money-account>＋ إنشاء حساب نقدية / بنك</button>
+          <h3>لا يوجد حساب Cash/Bank</h3>
+          <p>لا يمكن ترحيل مصروف بدون حساب دفع. أنشئ Account من شاشة Accountات ثم أضف الرصيد الافتتاحي من مسار الإعداد.</p>
+          <button class="button secondary" data-add-money-account>＋ إنشاء حساب Cash / Bank</button>
         </div>` : ''}
 
       <div class="two-col">
         <div class="panel">
           <div class="panel-head">
-            <div><h3>حسابات الدفع</h3><span>الرصيد هنا مشتق من حركات النقدية/البنك الأصلية.</span></div>
+            <div><h3>Payment accounts</h3><span>The balance here is derived from the original cash/bank movements.</span></div>
           </div>
-          ${table(['الحساب','النوع','الرصيد الحالي'], accountRows, 'لا توجد حسابات نقدية أو بنكية نشطة.')}
+          ${table(['Account','Type','Current balance'], accountRows, 'لا توجد حسابات Cash أو Bankية Activeة.')}
         </div>
         <div class="panel">
           <div class="panel-head">
-            <div><h3>تصنيفات المصروفات</h3><span>التصنيف يحدد المقترح الأولي لنوع التكلفة ويمكن تغييره عند تسجيل المصروف.</span></div>
+            <div><h3>Expense categories</h3><span>The category sets the suggested cost type; you can change it when recording the expense.</span></div>
           </div>
-          ${table(['التصنيف','النوع الافتراضي','الحالة'], categoryRows, 'لا توجد تصنيفات.')}
+          ${table(['Category','Default type','Status'], categoryRows, 'لا توجد تصنيفات.')}
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-head">
-          <div><h3>حركات المصروفات</h3><span>كل حركة مرتبطة بتصنيف ونوع تكلفة وحساب نقدية/بنكية.</span></div>
+          <div><h3>Expense transactions</h3><span>Every transaction is linked to a category, a cost type and a cash/bank account.</span></div>
         </div>
-        ${table(['رقم المصروف','التاريخ','التصنيف','نوع التكلفة','القيمة','الحساب','الوصف','إجراء'], rows, 'لا توجد مصروفات مسجلة حتى الآن.')}
+        ${table(['Expense no.','Date','Category','Cost type','Amount','Account','Description','Action'], rows, 'لا توجد مصروفات مسجلة حتى الآن.')}
       </div>
     `;
 
@@ -115,23 +115,23 @@
         <div class="modal-backdrop" id="expenseCategoryModal">
           <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="expenseCategoryTitle">
             <div class="modal-head">
-              <div><h3 id="expenseCategoryTitle">إضافة تصنيف مصروف</h3><span>سيظهر التصنيف فورًا في نموذج تسجيل المصروف.</span></div>
+              <div><h3 id="expenseCategoryTitle">إضافة تصنيف مصروف</h3><span>سيظهر Category فورًا في نموذج تسجيل المصروف.</span></div>
               <button class="modal-close" id="closeExpenseCategory">×</button>
             </div>
             <form id="expenseCategoryForm" class="stack-form">
-              <label>اسم التصنيف
-                <input id="expenseCategoryName" required maxlength="120" placeholder="مثال: كهرباء المصنع" />
+              <label>اسم Category
+                <input id="expenseCategoryName" required maxlength="120" placeholder="مثال: Electricity المصنع" />
               </label>
-              <label>النوع الافتراضي
+              <label>Default type
                 <select id="expenseCategoryDefaultType" required>
-                  <option value="fixed">ثابت</option>
-                  <option value="variable">متغير</option>
+                  <option value="fixed">Fixed</option>
+                  <option value="variable">Variable</option>
                 </select>
               </label>
               <small class="field-help">هذا اختيار افتراضي فقط؛ يمكن تغييره عند تسجيل المصروف نفسه.</small>
               <div class="modal-actions">
-                <button type="button" class="button secondary" id="cancelExpenseCategory">إلغاء</button>
-                <button type="submit" class="button" id="saveExpenseCategory">حفظ التصنيف</button>
+                <button type="button" class="button secondary" id="cancelExpenseCategory">Cancel</button>
+                <button type="submit" class="button" id="saveExpenseCategory">حفظ Category</button>
               </div>
               <div class="modal-status" id="expenseCategoryStatus"></div>
             </form>
@@ -166,9 +166,9 @@
           status.className = 'modal-status error';
           status.textContent = dup
             ? 'فيه تصنيف مصروفات بنفس الاسم في المصنع ده — اختار اسم تاني.'
-            : `تعذر إضافة التصنيف: ${error.message}`;
+            : `تعذر إضافة Category: ${error.message}`;
           button.disabled = false;
-          button.textContent = 'حفظ التصنيف';
+          button.textContent = 'حفظ Category';
           return;
         }
 
@@ -196,47 +196,47 @@
         <div class="modal-backdrop" id="expenseModal">
           <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="expenseTitle">
             <div class="modal-head">
-              <div><h3 id="expenseTitle">تسجيل مصروف</h3><span>تسجيل المصروف ينشئ حركة خروج من الحساب المختار.</span></div>
+              <div><h3 id="expenseTitle">تسجيل مصروف</h3><span>تسجيل المصروف ينشئ transactions خروج من Account المختار.</span></div>
               <button class="modal-close" id="closeExpense">×</button>
             </div>
             <form id="expenseForm" class="stack-form">
-              <label>رقم المصروف
+              <label>Expense no.
                 <input id="expenseNumber" required maxlength="120" value="EXP-${stamp}" />
               </label>
-              <label>التصنيف
+              <label>Category
                 <select id="expenseCategory" required ${activeCategories.length ? '' : 'disabled'}>
-                  <option value="">${activeCategories.length ? 'اختر التصنيف' : 'لا توجد تصنيفات نشطة'}</option>
+                  <option value="">${activeCategories.length ? 'Select Category' : 'لا توجد تصنيفات Activeة'}</option>
                   ${categoryOptions}
                 </select>
               </label>
-              <label>نوع التكلفة
+              <label>Cost type
                 <select id="expenseCostType" required>
-                  <option value="fixed">ثابت</option>
-                  <option value="variable">متغير</option>
+                  <option value="fixed">Fixed</option>
+                  <option value="variable">Variable</option>
                 </select>
-                <small class="field-help">يُقترح النوع الافتراضي من التصنيف ويمكن تغييره قبل التسجيل.</small>
+                <small class="field-help">يُقترح Default type من Category ويمكن تغييره قبل التسجيل.</small>
               </label>
               <label>المبلغ
                 <input id="expenseAmount" type="number" min="0.01" step="0.01" required placeholder="مثال: 500" />
               </label>
               <label>حساب الدفع
                 <select id="expenseAccount" required ${activeAccounts.length ? '' : 'disabled'}>
-                  <option value="">${activeAccounts.length ? 'اختر النقدية / البنك' : 'لا يوجد حساب نشط'}</option>
+                  <option value="">${activeAccounts.length ? 'Select الCash / الBank' : 'لا يوجد حساب Active'}</option>
                   ${accountOptions}
                 </select>
               </label>
-              <label>التاريخ
+              <label>Date
                 <input id="expenseDate" type="date" value="${today}" required />
               </label>
-              <label>الوصف
-                <input id="expenseDescription" maxlength="300" placeholder="مثال: كهرباء المصنع" />
+              <label>Description
+                <input id="expenseDescription" maxlength="300" placeholder="مثال: Electricity المصنع" />
               </label>
-              <label>ملاحظات
-                <input id="expenseNotes" maxlength="300" placeholder="ملاحظات (اختياري)" />
+              <label>Notes
+                <input id="expenseNotes" maxlength="300" placeholder="Notes (اختياري)" />
               </label>
               <div class="balance-warning" id="expenseBalanceWarning" hidden></div>
               <div class="modal-actions">
-                <button type="button" class="button secondary" id="cancelExpense">إلغاء</button>
+                <button type="button" class="button secondary" id="cancelExpense">Cancel</button>
                 <button type="submit" class="button" id="saveExpense" ${activeCategories.length && activeAccounts.length ? '' : 'disabled'}>حفظ المصروف</button>
               </div>
               <div class="global-status" id="expenseStatus"></div>
@@ -261,7 +261,7 @@
         if (!isNegativeMoney(after)) { balanceWarning.hidden = true; return; }
         const accountName = activeAccounts.find((a) => a.id === accountSelect.value)?.name || '';
         balanceWarning.hidden = false;
-        balanceWarning.innerHTML = `تنبيه: رصيد «${escapeHtml(accountName)}» الآن ${money(accountBalance)}، وبعد هذا المصروف يصبح <b>${money(after)}</b> — رصيد سالب. الحفظ مسموح، والرصيد السالب يظهر في شاشة الحسابات والتقارير.`;
+        balanceWarning.innerHTML = `تنبيه: رصيد «${escapeHtml(accountName)}» الآن ${money(accountBalance)}، وبعد هذا المصروف يصبح <b>${money(after)}</b> — رصيد سالب. الحفظ مسموح، والرصيد السالب يظهر في شاشة Accountات والتقارير.`;
       };
       accountSelect.addEventListener('change', refreshBalanceWarning);
       amountInput.addEventListener('input', refreshBalanceWarning);
@@ -285,11 +285,11 @@
         const costType = costTypeSelect.value;
         const amount = Number(document.getElementById('expenseAmount').value || 0);
         const accountId = document.getElementById('expenseAccount').value;
-        if (!expenseNumber) return status.textContent = 'رقم المصروف مطلوب.';
-        if (!categoryId) return status.textContent = 'اختر تصنيف المصروف.';
+        if (!expenseNumber) return status.textContent = 'Expense no. مطلوب.';
+        if (!categoryId) return status.textContent = 'Select تصنيف المصروف.';
         if (amount <= 0) return status.textContent = 'مبلغ المصروف يجب أن يكون أكبر من صفر.';
-        if (!accountId) return status.textContent = 'اختر حساب النقدية/البنك.';
-        if (!['fixed','variable'].includes(costType)) return status.textContent = 'اختر نوع التكلفة.';
+        if (!accountId) return status.textContent = 'Select حساب الCash/الBank.';
+        if (!['fixed','variable'].includes(costType)) return status.textContent = 'Select Cost type.';
 
         saveButton.disabled = true;
         saveButton.textContent = 'جارٍ الحفظ…';
@@ -313,7 +313,7 @@
         }
 
         close();
-        setStatus('تم تسجيل المصروف وتحديث رصيد الحساب.', 'info');
+        setStatus('تم تسجيل المصروف وتحديث رصيد Account.', 'info');
         await renderRoute(true);
       });
     };

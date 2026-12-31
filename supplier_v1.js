@@ -21,7 +21,7 @@
       .eq('active', true)
       .limit(1);
     if (error) throw error;
-    if (!data?.[0]?.factory_id) throw new Error('لا يوجد مصنع مرتبط بالحساب.');
+    if (!data?.[0]?.factory_id) throw new Error('لا يوجد مصنع مرتبط بAccount.');
     return data[0].factory_id;
   }
 
@@ -31,13 +31,13 @@
     el.id = 'supplierCreateModal';
     el.className = 'modal-backdrop';
     el.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="supplierCreateTitle">
-      <div class="modal-head"><div><span class="eyebrow">بيانات الموردين</span><h3 id="supplierCreateTitle">إضافة مورد</h3></div><button type="button" class="modal-close" data-close-supplier>×</button></div>
+      <div class="modal-head"><div><span class="eyebrow">بيانات Suppliers</span><h3 id="supplierCreateTitle">إضافة suppliers</h3></div><button type="button" class="modal-close" data-close-supplier>×</button></div>
       <form id="supplierCreateForm" class="modal-form">
-        <label>اسم المورد*<input name="name" required maxlength="160" placeholder="اسم المورد" /></label>
-        <label>الهاتف<input name="phone" maxlength="50" placeholder="01xxxxxxxxx" /></label>
-        <label>ملاحظات<textarea name="notes" rows="3" placeholder="ملاحظات اختيارية"></textarea></label>
+        <label>Supplier name*<input name="name" required maxlength="160" placeholder="Supplier name" /></label>
+        <label>Phone<input name="phone" maxlength="50" placeholder="01xxxxxxxxx" /></label>
+        <label>Notes<textarea name="notes" rows="3" placeholder="Notes اختيارية"></textarea></label>
         <div id="supplierCreateStatus" class="modal-status"></div>
-        <div class="modal-actions"><button type="button" class="button secondary" data-close-supplier>إلغاء</button><button type="submit" class="button">حفظ المورد</button></div>
+        <div class="modal-actions"><button type="button" class="button secondary" data-close-supplier>Cancel</button><button type="submit" class="button">حفظ Supplier</button></div>
       </form>
     </div>`;
     document.body.appendChild(el);
@@ -52,7 +52,7 @@
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
       status.className = 'modal-status info';
-      status.textContent = 'جارٍ حفظ المورد…';
+      status.textContent = 'جارٍ حفظ Supplier…';
       try {
         const c = getClient();
         if (!c) throw new Error('جلسة النظام غير جاهزة.');
@@ -67,11 +67,11 @@
         const { error } = await c.from('suppliers').insert(payload);
         if (error) throw error;
         status.className = 'modal-status success';
-        status.textContent = 'تم حفظ المورد بنجاح.';
+        status.textContent = 'تم حفظ Supplier بنجاح.';
         setTimeout(() => { close(); location.hash = 'accounts'; clearReadCache(); renderRoute(true); }, 400);
       } catch (err) {
         status.className = 'modal-status error';
-        status.textContent = `تعذر حفظ المورد: ${err.message}`;
+        status.textContent = `تعذر حفظ Supplier: ${err.message}`;
         submit.disabled = false;
       }
     });
@@ -97,8 +97,8 @@
 
   async function suppliersView() {
     const suppliers = await fetchOne('suppliers', 'id,name,phone,notes');
-    const rows = suppliers.map(s => `<tr><td><b>${escapeHtml(s.name)}</b></td><td>${escapeHtml(s.phone || '—')}</td><td>${escapeHtml(s.notes || '—')}</td><td><button class="table-button" data-basic-edit="supplier" data-edit-id="${escapeHtml(s.id)}">تعديل</button> <button class="table-button" data-account-statement="${escapeHtml(s.id)}" data-account-type="supplier">كشف الحساب</button> <button class="table-button" data-pay-supplier="${escapeHtml(s.id)}">سداد للمورد</button></td></tr>`);
-    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>الموردين</h2><p>إدارة بيانات الموردين المستخدمة في المشتريات ومدفوعاتهم.</p></div><div class="hero-actions"><button class="button" data-add-supplier>＋ إضافة مورد</button></div></div><div class="panel">${table(['اسم المورد','الهاتف','ملاحظات','الحساب'], rows, 'لا يوجد موردون مسجلون حتى الآن.')}`;
+    const rows = suppliers.map(s => `<tr><td><b>${escapeHtml(s.name)}</b></td><td>${escapeHtml(s.phone || '—')}</td><td>${escapeHtml(s.notes || '—')}</td><td><button class="table-button" data-basic-edit="supplier" data-edit-id="${escapeHtml(s.id)}">Edit</button> <button class="table-button" data-account-statement="${escapeHtml(s.id)}" data-account-type="supplier">Statement</button> <button class="table-button" data-pay-supplier="${escapeHtml(s.id)}">Pay supplier</button></td></tr>`);
+    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>Suppliers</h2><p>Manage the supplier records used in purchases and their payments.</p></div><div class="hero-actions"><button class="button" data-add-supplier>＋ Add supplier</button></div></div><div class="panel">${table(['Supplier name','Phone','Notes','Account'], rows, 'لا يوجد suppliersون مسجلون حتى الآن.')}`;
   }
   window.suppliersView = suppliersView;
 })();

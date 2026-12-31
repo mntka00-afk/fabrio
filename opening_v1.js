@@ -18,13 +18,13 @@
     const used = (kind, id, key) => openings.some((x) => x.kind === kind && x[key] === id);
 
     const labelFor = (kind) => ({
-      cash: 'نقدية',
-      bank: 'بنك',
-      inventory: 'مخزون',
-      customer_receivable: 'رصيد عميل',
-      supplier_payable: 'رصيد مورد',
-      ready: 'جاهز للبيع',
-      wip: 'تحت التشغيل (WIP)',
+      cash: 'Cash',
+      bank: 'Bank',
+      inventory: 'Inventory',
+      customer_receivable: 'Customer balance',
+      supplier_payable: 'Supplier balance',
+      ready: 'Ready for sale',
+      wip: 'In progress (WIP)',
     }[kind] || kind);
 
     const targetFor = (x) => {
@@ -51,37 +51,37 @@
 
     const rows = openings.map((x) => (
       `<tr><td>${escapeHtml(labelFor(x.kind))}</td><td>${escapeHtml(targetFor(x) || '—')}</td><td>${escapeHtml(x.effective_date)}</td><td>${escapeHtml(valueFor(x))}</td><td>مسجل</td>` +
-      `<td class="opening-actions"><button type="button" class="button ghost" data-edit-opening="${escapeHtml(x.id)}">تعديل</button>` +
+      `<td class="opening-actions"><button type="button" class="button ghost" data-edit-opening="${escapeHtml(x.id)}">Edit</button>` +
       `<button type="button" class="button ghost danger" data-delete-opening="${escapeHtml(x.id)}">حذف</button></td></tr>`
     ));
 
     document.getElementById('view').innerHTML = `
       <div class="hero">
         <div>
-          <h2>الإعداد الافتتاحي</h2>
-          <p>تسجيل أرصدة بداية المصنع كحركات افتتاحية مستقلة — بدون تعديل مباشر للأرصدة.</p>
+          <h2>Opening setup</h2>
+          <p>Record the factory opening balances as standalone opening movements, with no direct balance edits.</p>
         </div>
       </div>
 
       <div class="panel note-panel">
-        <b>قاعدة التشغيل:</b>
+        <b>Operating rule:</b>
         الافتتاحي يُسجل مرة واحدة لكل حساب أو كيان.
-        لو المصنع شغال وعنده قطع تحت التشغيل وقت بداية البرنامج، سجّلها برصيد «تحت التشغيل (WIP)» لكل موديل على حدة — وتنقل منها للجاهز للبيع بعد كده زي أي دفعة قص.
+        لو المصنع شغال وعنده قطع تحت التشغيل وقت بداية البرنامج، سجّلها برصيد «In progress (WIP)» لكل موديل على حدة — وتنقل منها للReady for sale بعد كده زي أي دفعة قص.
         الإنتاج الجديد مش محتاج رصيد افتتاحي؛ يبدأ من أول قصة قص فعلية.
       </div>
 
       <div class="panel form-panel">
-        <h3>إضافة رصيد افتتاحي</h3>
+        <h3>Add opening balance</h3>
         <form id="openingForm" class="stack-form">
           <label>نوع الرصيد
             <select id="openingKind" required>
-              <option value="cash">نقدية</option>
-              <option value="bank">بنك</option>
-              <option value="inventory">مخزون</option>
-              <option value="customer_receivable">رصيد عميل</option>
-              <option value="supplier_payable">رصيد مورد</option>
-              <option value="ready">جاهز للبيع</option>
-              <option value="wip">تحت التشغيل (WIP)</option>
+              <option value="cash">Cash</option>
+              <option value="bank">Bank</option>
+              <option value="inventory">Inventory</option>
+              <option value="customer_receivable">Customer balance</option>
+              <option value="supplier_payable">Supplier balance</option>
+              <option value="ready">Ready for sale</option>
+              <option value="wip">In progress (WIP)</option>
             </select>
           </label>
 
@@ -93,13 +93,13 @@
 
           <div id="openingValue"></div>
 
-          <label>ملاحظات
+          <label>Notes
             <input id="openingNotes" maxlength="300" placeholder="اختياري">
           </label>
 
           <div class="modal-actions">
-            <button type="submit" class="button" id="saveOpening">حفظ الرصيد الافتتاحي</button>
-            <button type="button" class="button ghost" id="cancelOpeningEdit" style="display:none">إلغاء التعديل</button>
+            <button type="submit" class="button" id="saveOpening">Save opening balance</button>
+            <button type="button" class="button ghost" id="cancelOpeningEdit" style="display:none">Cancel edit</button>
           </div>
           <div class="field-help" id="openingEditNote"></div>
 
@@ -110,12 +110,12 @@
       <div class="panel">
         <div class="panel-head">
           <div>
-            <h3>الأرصدة الافتتاحية المسجلة</h3>
-            <span>قراءة من الحركات الأصلية.</span>
+            <h3>Recorded opening balances</h3>
+            <span>Read from the original movements.</span>
           </div>
         </div>
-        ${table(['النوع','الكيان','التاريخ','القيمة','الحالة','إجراءات'], rows, 'لا توجد أرصدة افتتاحية مسجلة حتى الآن.')}
-        <small class="field-help">الحذف بيشيل الحركة الافتتاحية من الأصل. لو الرصيد اتستخدم بعد كده (مخزون اتصرف، قطع اتنقلت للجاهز، أو الحساب اتحرك) الحذف بيترفض بحماية منعًا لأي فرق في الأرصدة.</small>
+        ${table(['Type','الكيان','Date','Amount','Status','Actionات'], rows, 'No opening balances recorded yet.')}
+        <small class="field-help">Deleting removes the opening movement at the source. If the balance has been used since (stock issued, pieces moved to ready, or the account moved), the delete is refused to protect the balances.</small>
       </div>
     `;
 
@@ -125,7 +125,7 @@
 
     const optionList = (items, placeholder, disabledFn) => (
       '<label>' + placeholder +
-      '<select id="openingTargetId" required><option value="">اختر</option>' +
+      '<select id="openingTargetId" required><option value="">Select</option>' +
       items.map((x) => (
         '<option value="' + escapeHtml(x.id) + '" ' +
         ((disabledFn && disabledFn(x.id)) ? 'disabled' : '') + '>' +
@@ -139,14 +139,14 @@
       const k = kind.value;
 
       if (k === 'cash' || k === 'bank') {
-        target.innerHTML = optionList(activeAccounts, 'الحساب', (id) => used(k, id, 'account_id'));
+        target.innerHTML = optionList(activeAccounts, 'Account', (id) => used(k, id, 'account_id'));
         value.innerHTML = '<label>المبلغ الافتتاحي<input id="openingAmount" type="number" min="0.01" step="0.01" required placeholder="مثال: 10000"></label>';
         return;
       }
 
       if (k === 'inventory') {
         target.innerHTML = optionList(materials, 'الخامة', (id) => used(k, id, 'material_id'));
-        value.innerHTML = '<div class="two-col"><label>الكمية<input id="openingQuantity" type="number" min="0.01" step="0.01" required></label><label>قيمة الوحدة الافتتاحية<input id="openingUnitCost" type="number" min="0" step="0.01" required></label></div>';
+        value.innerHTML = '<div class="two-col"><label>Quantity<input id="openingQuantity" type="number" min="0.01" step="0.01" required></label><label>قيمة الوحدة الافتتاحية<input id="openingUnitCost" type="number" min="0" step="0.01" required></label></div>';
         return;
       }
 
@@ -157,15 +157,15 @@
       }
 
       if (k === 'supplier_payable') {
-        target.innerHTML = optionList(suppliers, 'المورد', (id) => used(k, id, 'supplier_id'));
+        target.innerHTML = optionList(suppliers, 'Supplier', (id) => used(k, id, 'supplier_id'));
         value.innerHTML = '<label>المبلغ المستحق للمورد<input id="openingAmount" type="number" min="0.01" step="0.01" required></label><small class="field-help">هذا يعني أن المصنع مدين للمورد بهذا المبلغ.</small>';
         return;
       }
 
       if (k === 'wip') {
-        target.innerHTML = optionList(models, 'الموديل', (id) => used('wip', id, 'model_id')) +
+        target.innerHTML = optionList(models, 'Style', (id) => used('wip', id, 'model_id')) +
           '<button type="button" class="button ghost" id="newModelBtn">＋ موديل جديد</button>';
-        value.innerHTML = '<div class="two-col"><label>عدد القطع تحت التشغيل<input id="openingQuantity" type="number" min="1" step="1" required></label><label>تكلفة القطعة الافتتاحية<input id="openingUnitCost" type="number" min="0" step="0.01" required></label></div><small class="field-help">بيفتح دفعة تحت التشغيل حقيقية بنفس التكلفة، وتنقل منها للجاهز للبيع زي أي دفعة قص عادية.</small>';
+        value.innerHTML = '<div class="two-col"><label>عدد القطع تحت التشغيل<input id="openingQuantity" type="number" min="1" step="1" required></label><label>تكلفة القطعة الافتتاحية<input id="openingUnitCost" type="number" min="0" step="0.01" required></label></div><small class="field-help">بيفتح دفعة تحت التشغيل حقيقية بنفس التكلفة، وتنقل منها للReady for sale زي أي دفعة قص عادية.</small>';
         const newModelBtn = document.getElementById('newModelBtn');
         if (newModelBtn) {
           newModelBtn.onclick = () => {
@@ -176,15 +176,15 @@
               renderFields();
               const select = document.getElementById('openingTargetId');
               if (select) select.value = created.id;
-              setStatus(`تم إنشاء الموديل «${created.code || ''} — ${created.name || ''}» واختياره. كمّل عدد القطع والتكلفة.`, 'info');
+              setStatus(`تم إنشاء Style «${created.code || ''} — ${created.name || ''}» واختياره. كمّل عدد القطع والتكلفة.`, 'info');
             });
           };
         }
         return;
       }
 
-      target.innerHTML = optionList(models, 'الموديل', (id) => used('ready', id, 'model_id'));
-      value.innerHTML = '<div class="two-col"><label>عدد القطع الجاهزة<input id="openingQuantity" type="number" min="1" step="1" required></label><label>تكلفة القطعة الافتتاحية<input id="openingUnitCost" type="number" min="0" step="0.01" required></label></div><small class="field-help">التكلفة هنا هي تكلفة القطعة التاريخية التي سيحملها رصيد الجاهز للبيع عند فتح المصنع.</small>';
+      target.innerHTML = optionList(models, 'Style', (id) => used('ready', id, 'model_id'));
+      value.innerHTML = '<div class="two-col"><label>عدد القطع الجاهزة<input id="openingQuantity" type="number" min="1" step="1" required></label><label>تكلفة القطعة الافتتاحية<input id="openingUnitCost" type="number" min="0" step="0.01" required></label></div><small class="field-help">التكلفة هنا هي تكلفة القطعة Dateية التي سيحملها رصيد الReady for sale عند فتح المصنع.</small>';
     }
 
     kind.onchange = renderFields;
@@ -197,7 +197,7 @@
 
     const clearEdit = () => {
       editingId = null;
-      saveButton.textContent = 'حفظ الرصيد الافتتاحي';
+      saveButton.textContent = 'Save opening balance';
       cancelEdit.style.display = 'none';
       editNote.textContent = '';
     };
@@ -226,9 +226,9 @@
       if (costInput && row.unit_cost != null) costInput.value = row.unit_cost;
       const amountInput = document.getElementById('openingAmount');
       if (amountInput && row.amount != null) amountInput.value = row.amount;
-      saveButton.textContent = 'حفظ التعديل';
+      saveButton.textContent = 'حفظ الEdit';
       cancelEdit.style.display = '';
-      editNote.textContent = 'تعديل الرصيد = حذف الحركة الافتتاحية وإعادة تسجيلها بالقيم الجديدة. لو الرصيد اتستخدم بعد كده التعديل هيترفض.';
+      editNote.textContent = 'Edit الرصيد = حذف الحركة الافتتاحية وإعادة تسجيلها بالقيم الجديدة. لو الرصيد اتستخدم بعد كده الEdit هيترفض.';
       document.getElementById('openingForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
@@ -264,7 +264,7 @@
       const targetId = document.getElementById('openingTargetId')?.value;
 
       if (!targetId) {
-        status.textContent = 'اختر الحساب أو الكيان أولًا.';
+        status.textContent = 'Select Account أو الكيان أولًا.';
         return;
       }
 
@@ -302,7 +302,7 @@
       }
 
       button.disabled = true;
-      button.textContent = editingId ? 'جارٍ حفظ التعديل…' : 'جارٍ الحفظ…';
+      button.textContent = editingId ? 'جارٍ حفظ الEdit…' : 'جارٍ الحفظ…';
       status.textContent = '';
 
       const { error } = editingId
@@ -312,7 +312,7 @@
       if (error) {
         status.textContent = 'تعذر حفظ الرصيد: ' + error.message;
         button.disabled = false;
-        button.textContent = editingId ? 'حفظ التعديل' : 'حفظ الرصيد الافتتاحي';
+        button.textContent = editingId ? 'حفظ الEdit' : 'Save opening balance';
         return;
       }
 

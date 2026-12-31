@@ -15,7 +15,7 @@
     const { data: f, error } = await c.from('factories')
       .select('id,name,logo_data_url,phones,whatsapp,address,whatsapp_qr_data_url').eq('id', fid).single();
     if (error) {
-      document.getElementById('view').innerHTML = `<div class="panel empty-state"><b>تعذر قراءة بيانات المصنع</b><span>${esc(error.message)}</span></div>`;
+      document.getElementById('view').innerHTML = `<div class="panel empty-state"><b>Could not read the factory data</b><span>${esc(error.message)}</span></div>`;
       return;
     }
 
@@ -99,7 +99,7 @@
       const rows = data || [];
       if (!rows.length) { box.innerHTML = '<b>سليم</b><div>مفيش أي صف يتيم في المصنع ده.</div>'; return; }
       const body = rows.map((r) => `<tr><td>${esc(r.check_label)}</td><td dir="ltr">${esc(r.table_name)}</td><td dir="ltr">${esc(String(r.row_id || '').slice(0, 8))}</td><td dir="ltr">${esc(r.detail)}</td></tr>`).join('');
-      box.innerHTML = `<b>لقيت ${rows.length} صف محتاج مراجعة</b><div class="table-wrap"><table><thead><tr><th>النوع</th><th>الجدول</th><th>الصف</th><th>التفاصيل</th></tr></thead><tbody>${body}</tbody></table></div>`;
+      box.innerHTML = `<b>لقيت ${rows.length} صف محتاج مراجعة</b><div class="table-wrap"><table><thead><tr><th>Type</th><th>الجدول</th><th>الصف</th><th>التفاصيل</th></tr></thead><tbody>${body}</tbody></table></div>`;
     };
 
     document.getElementById('saveFactorySettings').onclick = async (e) => {
