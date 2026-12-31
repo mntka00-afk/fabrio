@@ -3,8 +3,15 @@
 import json, datetime, html, subprocess, os
 
 data = json.load(open('/workspace/qa/last-run.json'))
-items = data['items']
-s = data['summary']
+items = list(data['items'])
+try:
+    mx = json.load(open('/workspace/qa/roles-matrix.json'))
+    items += mx['items']
+except Exception:
+    pass
+s = {'pass': sum(1 for i in items if i['status'] == 'pass'),
+     'fail': sum(1 for i in items if i['status'] == 'fail'),
+     'total': len(items)}
 fails = [i for i in items if i['status'] == 'fail']
 passes = [i for i in items if i['status'] == 'pass']
 areas = []
