@@ -283,6 +283,13 @@ function dmyToIso(txt) {
 
 // ===== توحيد شكل التاريخ المعروض: كل تاريخ في أي جدول أو قائمة يظهر يوم-شهر-سنة =====
 const ISO_DATE_TEXT = /(^|[^\d])(\d{4})-(\d{2})-(\d{2})(?=[^\d]|$)/g;
+// الصيغة بتتبع لغة البرنامج: العربي يوم-شهر-سنة، الإنجليزي 31 Dec 2026
+const DATE_IS_DMY = !String((window.BRAND && BRAND.locale) || 'ar').toLowerCase().startsWith('en');
+function fmtDateText(y, mo, d) {
+  if (DATE_IS_DMY) return `${d}-${mo}-${y}`;
+  const dt = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
+  return new Intl.DateTimeFormat((window.BRAND && BRAND.locale) || 'en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(dt);
+}
 
 function localizeDatesIn(root) {
   if (!root) return;
@@ -301,12 +308,14 @@ function localizeDatesIn(root) {
   let node;
   while ((node = walker.nextNode())) nodes.push(node);
   nodes.forEach((n) => {
-    n.nodeValue = n.nodeValue.replace(ISO_DATE_TEXT, (m, pre, y, mo, d) => `${pre}${d}-${mo}-${y}`);
+    n.nodeValue = n.nodeValue.replace(ISO_DATE_TEXT, (m, pre, y, mo, d) => `${pre}${fmtDateText(y, mo, d)}`);
   });
 }
 
 function enhanceDateInput(el) {
   if (!el || el.dataset.dateUi === '1' || el.type !== 'date') return;
+  // الإنجليزي: نسيب حقل التاريخ الأصلي للمتصفح (بصيغته الإنجليزية) بدل حقل يوم-شهر-سنة
+  if (!DATE_IS_DMY) return;
   el.dataset.dateUi = '1';
   const txt = document.createElement('input');
   txt.type = 'text';
