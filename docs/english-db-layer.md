@@ -29,3 +29,12 @@ and grants untouched). Views replaced with `CREATE OR REPLACE VIEW` using the sa
   (`Rent`, `Salaries`, `Electricity`, `Maintenance`, `Transport and shipping`,
   `Miscellaneous expenses`) for factories created from now on. Existing demo data unchanged.
 - No application code matches on error message text, so translated messages cannot break UI logic.
+
+## Demo data corrections (English demo factory)
+
+- Removed two duplicate supplier rows created by two seed scripts (`Harbor Textiles Ltd`,
+  `Northside Trims Co` each existed twice). Both removed rows had zero purchase invoices,
+  payments, returns and opening balances, so nothing was orphaned. Supplier count is now 2.
+- `Main Cash` was -5,880.00 because the five demo expenses were paid from cash with no opening
+  float. Recorded a 25,000 cash opening balance (2026-10-01) through `post_opening_balance`, so
+  Main Cash is 19,120.00. Business Bank unchanged at 2,286.80.
