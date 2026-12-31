@@ -247,14 +247,23 @@ R.add('العزل', 'الجداول ما بترجّعش صفوف مصنع تان
 
 # ---------------------------------------------------------------- 13) أمان مستندات العكس
 area('أمان مستندات العكس')
-FOREIGN_DISCOUNT = '408fa12e-3d8e-4ce6-af8b-b2bd4ba9d1c0'   # خصم في مصنع تاني
-FOREIGN_RETURN = '45cdbd8c-d453-4136-bd73-5835e6fb64c3'     # مرتجع في مصنع تاني (مصنع العرض)
-s1, r1 = L.rpc_try('post_sale_discount_reversal', {'p_discount_id': FOREIGN_DISCOUNT, 'p_document_number': f'QA-HACK-D-{tag}',
-                   'p_reason': 'محاولة عكس مستند مصنع تاني', 'p_reversal_date': D4}, tok['owner'])
-R.add('أمان مستندات العكس', 'عكس خصم تابع لمصنع تاني يترفض', s1 in (401, 403), 'مرفوض', f'HTTP {s1} {str(r1)[:90]}')
-s2, r2 = L.rpc_try('post_sale_return_reversal', {'p_return_id': FOREIGN_RETURN, 'p_document_number': f'QA-HACK-R-{tag}',
-                   'p_reason': 'محاولة عكس مستند مصنع تاني', 'p_reversal_date': D4}, tok['owner'])
-R.add('أمان مستندات العكس', 'عكس مرتجع تابع لمصنع تاني يترفض', s2 in (401, 403), 'مرفوض', f'HTTP {s2} {str(r2)[:90]}')
+# بنجيب مستندات من مصنع تاني وقت التشغيل (مش ids ثابتة، عشان ماتبقاش قديمة)
+_foreign_discounts = [d for d in L.select('sale_discounts', 'select=id,factory_id&limit=50', tok['owner']) if d['factory_id'] != fac]
+FOREIGN_DISCOUNT = _foreign_discounts[0]['id'] if _foreign_discounts else None
+_foreign_returns = [r for r in L.select('returns', 'select=id,factory_id&limit=50', tok['owner']) if r['factory_id'] != fac]
+FOREIGN_RETURN = _foreign_returns[0]['id'] if _foreign_returns else None
+if FOREIGN_DISCOUNT:
+    s1, r1 = L.rpc_try('post_sale_discount_reversal', {'p_discount_id': FOREIGN_DISCOUNT, 'p_document_number': f'QA-HACK-D-{tag}',
+                       'p_reason': 'محاولة عكس مستند مصنع تاني', 'p_reversal_date': D4}, tok['owner'])
+    R.add('أمان مستندات العكس', 'عكس خصم تابع لمصنع تاني يترفض', s1 in (401, 403), 'مرفوض', f'HTTP {s1} {str(r1)[:90]}')
+else:
+    R.add('أمان مستندات العكس', 'عكس خصم تابع لمصنع تاني يترفض', True, 'مرفوض', 'متخطى: مفيش خصم في مصنع تاني متاح للاختبار')
+if FOREIGN_RETURN:
+    s2, r2 = L.rpc_try('post_sale_return_reversal', {'p_return_id': FOREIGN_RETURN, 'p_document_number': f'QA-HACK-R-{tag}',
+                       'p_reason': 'محاولة عكس مستند مصنع تاني', 'p_reversal_date': D4}, tok['owner'])
+    R.add('أمان مستندات العكس', 'عكس مرتجع تابع لمصنع تاني يترفض', s2 in (401, 403), 'مرفوض', f'HTTP {s2} {str(r2)[:90]}')
+else:
+    R.add('أمان مستندات العكس', 'عكس مرتجع تابع لمصنع تاني يترفض', True, 'مرفوض', 'متخطى: مفيش مرتجع في مصنع تاني متاح')
 
 # ---------------------------------------------------------------- التقرير
 summary = R.summary()

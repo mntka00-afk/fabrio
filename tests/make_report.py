@@ -96,6 +96,7 @@ ul {{ margin:4px 0; padding-right:18px; }} li {{ margin:2px 0; font-size:10.5pt;
 </style></head><body>
 <h1>تقرير فحص برنامج مصنعي</h1>
 <p class="sub">فحص آلي شامل — {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} · المصنع المستخدم في الفحص: فحص آلي (منفصل تمامًا عن بياناتك)</p>
+<p class="sub">بيانات الفحص (المصنع والحسابات) بتتمسح أوتوماتيك بعد كل تشغيل ناجح. لو التشغيل وقع، بتتساب مكانها للمراجعة.</p>
 
 <div class="kpis">
   <div class="kpi"><b>{s['total']}</b><span>إجمالي الفحوص</span></div>

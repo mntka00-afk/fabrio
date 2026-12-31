@@ -122,3 +122,15 @@ class Results:
     def dump(self, path):
         json.dump({'started': self.started, 'summary': self.summary(), 'items': self.items},
                   open(path, 'w'), ensure_ascii=False, indent=1)
+
+
+def sql(query):
+    """استعلام إداري مباشر على القاعدة (Management API)."""
+    import subprocess
+    tok = open('/home/sandbox/.vault/supabase-token-mntka55-new-token-12bc5c/password').read().strip()
+    r = subprocess.run(['curl', '-s', '-w', '\n%{http_code}', '-X', 'POST',
+                        'https://api.supabase.com/v1/projects/cdocbsrotkkhexmnpkqe/database/query',
+                        '-H', f'Authorization: Bearer {tok}', '-H', 'Content-Type: application/json',
+                        '-d', json.dumps({'query': query})], capture_output=True, text=True)
+    body, _, code = r.stdout.rpartition('\n')
+    return int(code or 0), body[:300]
