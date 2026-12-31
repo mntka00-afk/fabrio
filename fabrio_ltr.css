@@ -1,0 +1,14 @@
+/* English (LTR) overrides — the base stylesheets were written for Arabic/RTL. */
+html[dir="ltr"] .hero { padding: 20px 26px; }
+html[dir="ltr"] .sidebar { border-left: 0; border-right: 1px solid var(--ui-border, #e8ebf0); }
+html[dir="ltr"] .nav-item,
+html[dir="ltr"] .logout { text-align: left; }
+html[dir="ltr"] .nav-item.active { box-shadow: inset 3px 0 0 #17202b; }
+html[dir="ltr"] .table-wrap th,
+html[dir="ltr"] .table-wrap td { text-align: left; }
+html[dir="ltr"] .decision-card.good { border-right: 1px solid #e6eaf0; border-left: 4px solid #4f8b61; }
+html[dir="ltr"] .decision-card.danger { border-right: 1px solid #e6eaf0; border-left: 4px solid #bb4a4a; }
+html[dir="ltr"] .note-panel,
+html[dir="ltr"] .failbox { border-right: 0; border-left: 4px solid #b98b00; }
+html[dir="ltr"] .hero-actions { flex-shrink: 0; }
+html[dir="ltr"] .topbar h1 { padding-left: 2px; }

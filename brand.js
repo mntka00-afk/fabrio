@@ -6,5 +6,7 @@ window.BRAND = {
   tagline: 'Production made simple',
   subtitle: 'Garment Factory Management',
   supportEmail: 'hello@fabrio.example',
+  locale: 'en-GB',
+  currency: 'USD',
 };
 document.title = window.BRAND.name + ' — ' + window.BRAND.subtitle;
