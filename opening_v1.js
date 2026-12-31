@@ -94,7 +94,7 @@
           <div id="openingValue"></div>
 
           <label>Notes
-            <input id="openingNotes" maxlength="300" placeholder="اختياري">
+            <input id="openingNotes" maxlength="300" placeholder="optional">
           </label>
 
           <div class="modal-actions">
@@ -140,7 +140,7 @@
 
       if (k === 'cash' || k === 'bank') {
         target.innerHTML = optionList(activeAccounts, 'Account', (id) => used(k, id, 'account_id'));
-        value.innerHTML = '<label>المبلغ الافتتاحي<input id="openingAmount" type="number" min="0.01" step="0.01" required placeholder="مثال: 10000"></label>';
+        value.innerHTML = '<label>المبلغ الافتتاحي<input id="openingAmount" type="number" min="0.01" step="0.01" required placeholder="e.g. 10000"></label>';
         return;
       }
 
