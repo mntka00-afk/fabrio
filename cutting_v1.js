@@ -5,17 +5,17 @@
   const today = () => new Date().toISOString().slice(0, 10);
 
   function rowTemplate(fabric, rowIndex) {
-    const options = fabric.map((m) => `<option value="${m.material_id}">${escapeHtml(m.code)} — ${escapeHtml(m.name)} (متاح ${qty(m.current_quantity)} ${escapeHtml(unitLabel(m.unit))})</option>`).join('');
+    const options = fabric.map((m) => `<option value="${m.material_id}">${escapeHtml(m.code)} — ${escapeHtml(m.name)} (available ${qty(m.current_quantity)} ${escapeHtml(unitLabel(m.unit))})</option>`).join('');
     return `<div class="cut-input-row" data-cut-row="${rowIndex}">
-      <label>القماش
+      <label>Fabric
         <select data-cut-material required>
-          <option value="">اختر القماش</option>${options}
+          <option value="">Select fabric</option>${options}
         </select>
       </label>
-      <label>الكمية الفعلية
-        <input data-cut-quantity type="number" min="0.001" step="0.001" required placeholder="مثال: 150" />
+      <label>Actual quantity
+        <input data-cut-quantity type="number" min="0.001" step="0.001" required placeholder="e.g. 150" />
       </label>
-      <button type="button" class="button secondary cut-remove" data-remove-cut-row title="حذف الخامة" ${rowIndex === 0 ? 'disabled' : ''}>حذف</button>
+      <button type="button" class="button secondary cut-remove" data-remove-cut-row title="Remove material" ${rowIndex === 0 ? 'disabled' : ''}>Remove</button>
     </div>`;
   }
 
@@ -28,7 +28,7 @@
   // A retried request carries the same document number, so the database rejects
   // the duplicate. For the operator that is a success, not a failure.
   function isDuplicateDocument(error) {
-    return error?.code === '23505' || /already exists|متسجل بالفعل/i.test(error?.message || '');
+    return error?.code === '23505' || /already exists/i.test(error?.message || '');
   }
 
   async function cuttingView() {
@@ -42,58 +42,58 @@
 
     document.getElementById('view').innerHTML = `
       <div class="hero">
-        <div><h2>القص والإنتاج</h2><p>تسجيل قصة قص فعلية واحدة: موديل واحد + أقمشة فعلية + قطع فعلية، ثم دخول WIP تلقائيًا.</p></div>
+        <div><h2>Cutting & Production</h2><p>Record one cutting run: one style, the fabric actually used, and the pieces actually cut — the output moves to WIP automatically.</p></div>
       </div>
       <div class="steps">
-        <span class="done">1 اختيار الموديل</span>
-        <span class="done">2 الأقمشة الفعلية</span>
-        <span class="done">3 القطع الفعلية</span>
-        <span class="done">4 دخول WIP</span>
+        <span class="done">1 Select style</span>
+        <span class="done">2 Actual fabric</span>
+        <span class="done">3 Actual pieces</span>
+        <span class="done">4 Move to WIP</span>
       </div>
       <form id="cuttingForm" class="two-col">
         <div class="panel form-panel">
-          <h3>تسجيل قصة قص</h3>
-          <div class="rule-box">القصة تخص موديلًا واحدًا، ويمكن أن تستخدم أكثر من خامة. يتم تسجيل الأمتار الفعلية والقطع الفعلية في حركة واحدة ذرية.</div>
+          <h3>Record a cutting run</h3>
+          <div class="rule-box">A cutting run belongs to one style and can use more than one material. The actual metres and actual pieces are recorded in one atomic transaction.</div>
 
-          <label>تاريخ القص
+          <label>Cutting date
             <input id="cutDate" type="date" value="${today()}" required />
           </label>
 
-          <label>رقم القصة (رقم المستند)
+          <label>Cutting run no. (document number)
             <input id="cutDocumentNumber" type="text" value="${cutDocumentNumber()}" required maxlength="60" />
           </label>
 
-          <label>الموديل
+          <label>Style
             <select id="cutModel" required>
-              <option value="">اختر الموديل</option>${modelOptions}
+              <option value="">Select style</option>${modelOptions}
             </select>
           </label>
 
-          <div class="panel-subhead"><div><h4>الأقمشة الفعلية</h4><span>تُخصم من المخزن عند نجاح التسجيل فقط</span></div><button type="button" class="button secondary" id="addCutFabric">＋ إضافة قماش</button></div>
-          <div id="cutInputs">${fabric.length ? rowTemplate(fabric, 0) : '<div class="empty-state compact"><b>لا توجد أقمشة في المخزن</b><span>سجل شراء قماش أولًا قبل تنفيذ قصة قص.</span></div>'}</div>
+          <div class="panel-subhead"><div><h4>Actual fabric</h4><span>Deducted from stock only when the run is saved</span></div><button type="button" class="button secondary" id="addCutFabric">＋ Add fabric</button></div>
+          <div id="cutInputs">${fabric.length ? rowTemplate(fabric, 0) : '<div class="empty-state compact"><b>No fabric in stock</b><span>Record a fabric purchase before running a cut.</span></div>'}</div>
 
-          <label>عدد القطع الفعلية
-            <input id="cutPieces" type="number" min="1" step="1" required placeholder="مثال: 200" />
+          <label>Actual pieces
+            <input id="cutPieces" type="number" min="1" step="1" required placeholder="e.g. 200" />
           </label>
 
           <div class="rule-box cut-accessory-note" id="cutAccessoryNote" hidden></div>
 
-          <label>ملاحظات
-            <textarea id="cutNotes" rows="3" placeholder="ملاحظات اختيارية عن القصة"></textarea>
+          <label>Notes
+            <textarea id="cutNotes" rows="3" placeholder="Optional notes about this run"></textarea>
           </label>
 
           <div id="cutStatus" class="modal-status"></div>
-          <div class="modal-actions"><button type="submit" class="button" id="cutSubmit" ${fabric.length ? '' : 'disabled'}>تسجيل قصة القص</button></div>
+          <div class="modal-actions"><button type="submit" class="button" id="cutSubmit" ${fabric.length ? '' : 'disabled'}>Record cutting run</button></div>
         </div>
 
         <div class="panel note-panel">
-          <h3>القواعد المثبتة</h3>
-          <p>• القصة تخص موديلًا واحدًا.</p>
-          <p>• يمكن استخدام أكثر من خامة في نفس القصة.</p>
-          <p>• كل كمية قماش تُسجل ككمية فعلية، وليست متوقعة.</p>
-          <p>• عدد القطع يُسجل فعليًا في نفس العملية.</p>
-          <p>• عند النجاح، يتم خصم الأقمشة من طبقات المخزون وفق منطق FIFO ثم إنشاء WIP بعدد القطع الفعلية.</p>
-          <p>• عند عدم كفاية أي خامة، العملية كلها تُرفض دون خصم جزئي.</p>
+          <h3>How it works</h3>
+          <p>• One cutting run belongs to one style.</p>
+          <p>• More than one material can be used in the same run.</p>
+          <p>• Every fabric quantity is the actual amount used, not an estimate.</p>
+          <p>• The piece count is recorded as actually cut in the same transaction.</p>
+          <p>• On success, fabric is deducted from inventory layers (FIFO) and a WIP lot is created with the actual pieces.</p>
+          <p>• If any material is short, the whole run is rejected — no partial deduction.</p>
         </div>
       </form>`;
 
@@ -138,8 +138,8 @@
       accessoryNote.hidden = false;
       const pieces = Number(piecesInput.value);
       if (!Number.isInteger(pieces) || pieces <= 0) {
-        const recipe = modelAccessories.map((a) => `${escapeHtml(a.name)} × ${qty(a.perPiece)} ${escapeHtml(unitLabel(a.unit))} للقطعة`).join(' · ');
-        accessoryNote.innerHTML = `<b>هيتم صرف إكسسوارات مع القصة:</b> ${recipe} — اكتب عدد القطع لعرض الكمية الكلية.`;
+        const recipe = modelAccessories.map((a) => `${escapeHtml(a.name)} × ${qty(a.perPiece)} ${escapeHtml(unitLabel(a.unit))} per piece`).join(' · ');
+        accessoryNote.innerHTML = `<b>Trims issued with this run:</b> ${recipe} — enter the piece count to see the total quantity.`;
         return;
       }
       let short = false;
@@ -147,10 +147,10 @@
         const need = round3(a.perPiece * pieces);
         const isShort = a.available < need;
         if (isShort) short = true;
-        return `${escapeHtml(a.name)} <b>${qty(need)}</b> ${escapeHtml(unitLabel(a.unit))}${isShort ? ` <span class="status-pill warning">المتاح ${qty(a.available)} فقط</span>` : ''}`;
+        return `${escapeHtml(a.name)} <b>${qty(need)}</b> ${escapeHtml(unitLabel(a.unit))}${isShort ? ` <span class="status-pill warning">only ${qty(a.available)} available</span>` : ''}`;
       });
-      accessoryNote.innerHTML = `<b>هيتم صرف من المخزن مع القصة:</b> ${lines.join(' · ')}`
-        + (short ? '<div style="margin-top:7px;font-weight:700">⚠ الإكسسوار مش كافي — التسجيل هيترفض لحد ما تسجل شراء.</div>' : '');
+      accessoryNote.innerHTML = `<b>Issued from stock with this run:</b> ${lines.join(' · ')}`
+        + (short ? '<div style="margin-top:7px;font-weight:700">⚠ Not enough trim in stock — the run will be rejected until you record a purchase.</div>' : '');
     }
 
     async function loadModelAccessories(modelId) {
@@ -199,13 +199,13 @@
           quantity: Number(row.querySelector('[data-cut-quantity]').value),
         }));
 
-        if (!documentNumber) throw new Error('رقم القصة مطلوب.');
-        if (!modelId) throw new Error('اختر الموديل أولًا.');
-        if (!cuttingDate) throw new Error('اختر تاريخ القص.');
-        if (!Number.isInteger(pieces) || pieces <= 0) throw new Error('عدد القطع الفعلية يجب أن يكون رقمًا صحيحًا أكبر من صفر.');
-        if (!pInputs.length || pInputs.some((x) => !x.material_id || !Number.isFinite(x.quantity) || x.quantity <= 0)) throw new Error('أدخل قماشًا وكمية فعلية صحيحة لكل سطر.');
+        if (!documentNumber) throw new Error('Cutting run number is required.');
+        if (!modelId) throw new Error('Select a style first.');
+        if (!cuttingDate) throw new Error('Select the cutting date.');
+        if (!Number.isInteger(pieces) || pieces <= 0) throw new Error('Actual pieces must be a whole number greater than zero.');
+        if (!pInputs.length || pInputs.some((x) => !x.material_id || !Number.isFinite(x.quantity) || x.quantity <= 0)) throw new Error('Enter a fabric and a valid actual quantity on every line.');
 
-        setStatus('جارٍ تسجيل قصة القص…');
+        setStatus('Recording the cutting run…');
         const { error } = await client.rpc('post_cutting', {
           p_model_id: modelId,
           p_cutting_date: cuttingDate,
@@ -216,23 +216,23 @@
         });
         if (error) throw error;
 
-        setStatus('تم تسجيل قصة القص ودخول الناتج إلى WIP بنجاح.', 'success');
-        status.textContent = 'تم تسجيل القصة بنجاح.';
+        setStatus('Cutting run recorded — output moved to WIP.', 'success');
+        status.textContent = 'Cutting run recorded.';
         status.className = 'modal-status success';
         setTimeout(() => renderRoute(true), 500);
       } catch (error) {
         if (isDuplicateDocument(error)) {
-          status.textContent = 'القصة دي كانت متسجلة بالفعل — مفيش حاجة اتكررت.';
+          status.textContent = 'This cutting run was already recorded — nothing was duplicated.';
           status.className = 'modal-status success';
-          setStatus('القصة دي كانت متسجلة بالفعل. الشاشة اتحدّثت.', 'info');
+          setStatus('This cutting run was already recorded. The screen is refreshed.', 'info');
           clearReadCache();
           setTimeout(() => renderRoute(true), 900);
           return;
         }
-        status.textContent = `تعذر تسجيل القصة: ${error.message}`;
+        status.textContent = `Could not record the run: ${error.message}`;
         status.className = 'modal-status error';
         submit.disabled = false;
-        setStatus('تعذر تسجيل قصة القص.', 'error');
+        setStatus('Could not record the cutting run.', 'error');
       }
     });
   }
