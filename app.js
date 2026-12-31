@@ -1,5 +1,5 @@
-const SUPABASE_URL = 'https://cdocbsrotkkhexmnpkqe.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ocu_lJDJPVuF3Lh3yVXY3g_0_T8PD1y';
+const SUPABASE_URL = 'https://owddpwsfnmrdjqcnrhyr.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93ZGRwd3Nmbm1yZGpxY25yaHlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MzEzNjcsImV4cCI6MjExNDMwNzM2N30.qXx5i2kVN1Ind-GLdU094HH2h7MWYe5RmVNrX1_5t-4';
 const INITIAL_AUTH_URL = {
   hash: (typeof location !== 'undefined' ? location.hash : '') || '',
   search: (typeof location !== 'undefined' ? location.search : '') || '',
@@ -18,33 +18,33 @@ try {
 } catch (_) {}
 
 const NAV = [
-  ['dashboard', '⌂', 'الرئيسية'],
-  ['models', '✦', 'الموديلات'],
-  ['cutting', '✂', 'القص والإنتاج'],
-  ['wip', '▤', 'WIP'],
-  ['ready', '◈', 'جاهز للبيع'],
-  ['inventory', '▣', 'المخزن'],
-  ['purchases', '🛒', 'المشتريات'],
-  ['sales', '▥', 'المبيعات'],
-  ['invoices', '▤', 'الفواتير'],
-  ['collections', '▣', 'التحصيلات'],
-  ['expenses', '▤', 'المصروفات'],
-  ['accounts', '●', 'الحسابات'],
-  ['opening-setup', '◐', 'الإعداد الافتتاحي'],
-  ['customers', '●', 'العملاء'],
-  ['suppliers', '◆', 'الموردين'],
-  ['supplier-payments', '⇄', 'مدفوعات الموردين'],
-  ['reports', '▰', 'التقارير'],
-  ['settings', '⚙', 'إعدادات المصنع'],
+  ['dashboard', '⌂', 'Dashboard'],
+  ['models', '✦', 'Styles'],
+  ['cutting', '✂', 'Cutting & Production'],
+  ['wip', '▤', 'In Progress'],
+  ['ready', '◈', 'Finished Goods'],
+  ['inventory', '▣', 'Inventory'],
+  ['purchases', '🛒', 'Purchases'],
+  ['sales', '▥', 'Sales'],
+  ['invoices', '▤', 'Invoices'],
+  ['collections', '▣', 'Collections'],
+  ['expenses', '▤', 'Expenses'],
+  ['accounts', '●', 'Accounts'],
+  ['opening-setup', '◐', 'Opening Balances'],
+  ['customers', '●', 'Customers'],
+  ['suppliers', '◆', 'Suppliers'],
+  ['supplier-payments', '⇄', 'Supplier Payments'],
+  ['reports', '▰', 'Reports'],
+  ['settings', '⚙', 'Factory Settings'],
 ];
 
 const NAV_GROUPS = [
-  { label: 'الرئيسية', ids: ['dashboard'] },
-  { label: 'الإنتاج', ids: ['models', 'cutting', 'wip', 'ready'] },
-  { label: 'المخزون والشراء', ids: ['inventory', 'purchases'] },
-  { label: 'المبيعات والتحصيل', ids: ['sales', 'invoices', 'collections'] },
-  { label: 'الحسابات والتقارير', ids: ['accounts', 'opening-setup', 'customers', 'suppliers', 'supplier-payments', 'expenses', 'reports'] },
-  { label: 'الإعدادات', ids: ['settings'] },
+  { label: 'Overview', ids: ['dashboard'] },
+  { label: 'Production', ids: ['models', 'cutting', 'wip', 'ready'] },
+  { label: 'Inventory & Purchasing', ids: ['inventory', 'purchases'] },
+  { label: 'Sales & Collections', ids: ['sales', 'invoices', 'collections'] },
+  { label: 'Accounting & Reports', ids: ['accounts', 'opening-setup', 'customers', 'suppliers', 'supplier-payments', 'expenses', 'reports'] },
+  { label: 'Settings', ids: ['settings'] },
 ];
 
 const SCREEN_ROLES = {
@@ -112,19 +112,19 @@ let renderToken = 0;
 
 const currency = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const money = (value) => `${currency.format(Number(value || 0))} ج`;
+const money = (value) => `$${currency.format(Number(value || 0))}`;
 const isNegativeMoney = (value) => Number(value || 0) < -0.004;
 const moneyWithSign = (value) => isNegativeMoney(value)
-  ? `<span class="amount-negative" title="رصيد سالب">⚠ ${money(value)}</span>`
+  ? `<span class="amount-negative" title="Negative balance">⚠ ${money(value)}</span>`
   : money(value);
 const qty = (value) => number.format(Number(value || 0));
-const UNIT_LABELS = { meter: 'متر', piece: 'قطعة', kg: 'كيلو' };
+const UNIT_LABELS = { meter: 'm', piece: 'pc', kg: 'kg' };
 const unitLabel = (unit) => UNIT_LABELS[unit] || unit || '';
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;' }[c]));
 
 function pageTitle(key) {
   const titleKey = key === 'model-detail' ? 'models' : key;
-  return NAV.find(([id]) => id === titleKey)?.[2] || 'مصنعي';
+  return NAV.find(([id]) => id === titleKey)?.[2] || 'Fabrio';
 }
 
 // مفتاح المسودة: لو المصنع لسه ما اتحملش وقت الحفظ بيتكتب 'unknown'،
@@ -313,7 +313,7 @@ function enhanceDateInput(el) {
   txt.dir = 'ltr';
   txt.inputMode = 'numeric';
   txt.autocomplete = 'off';
-  txt.placeholder = 'يوم-شهر-سنة';
+  txt.placeholder = 'DD-MM-YYYY';
   txt.className = el.className;
   txt.value = isoToDmy(el.value);
   txt.dataset.dateDisplay = '1';
@@ -324,7 +324,7 @@ function enhanceDateInput(el) {
     const raw = txt.value.trim();
     if (!raw) { el.value = ''; txt.setCustomValidity(''); return; }
     const iso = dmyToIso(raw);
-    if (!iso) { txt.setCustomValidity('اكتب التاريخ بصيغة يوم-شهر-سنة'); return; }
+    if (!iso) { txt.setCustomValidity('Enter the date as DD-MM-YYYY'); return; }
     txt.setCustomValidity('');
     if (el.value !== iso) {
       el.value = iso;
@@ -353,26 +353,26 @@ function loginScreen(message = '') {
   app.innerHTML = `
     <div class="auth-shell">
       <div class="auth-card">
-        <div class="brand-lockup"><span class="brand-mark">م</span><div><b>مصنعي</b><small>Factory System V1</small></div></div>
+        <div class="brand-lockup"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Garment Factory Management</small></div></div>
         <div class="global-status error">${escapeHtml(message)}</div>
-        <h1>تسجيل الدخول</h1>
-        <p class="muted">الدخول بحساب المصنع الحقيقي. لا توجد بيانات تجريبية.</p>
+        <h1>Sign in</h1>
+        <p class="muted">Sign in with your factory account.</p>
         <form id="loginForm" class="stack-form">
-          <label>البريد الإلكتروني<input id="email" type="email" autocomplete="email" required /></label>
-          <label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required /></label>
-          <button type="submit">دخول</button>
+          <label>Email<input id="email" type="email" autocomplete="email" required /></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" required /></label>
+          <button type="submit">Sign in</button>
         </form>
-        <button type="button" id="forgotLink" class="link-button" style="margin-top:14px">نسيت كلمة المرور؟</button>
+        <button type="button" id="forgotLink" class="link-button" style="margin-top:14px">Forgot your password?</button>
       </div>
     </div>`;
   document.getElementById('loginForm').addEventListener('submit', async (event) => {
     event.preventDefault();
-    setStatus('جارٍ تسجيل الدخول…');
+    setStatus('Signing in…');
     const { error } = await client.auth.signInWithPassword({
       email: document.getElementById('email').value.trim(),
       password: document.getElementById('password').value,
     });
-    if (error) return setStatus(`تعذر تسجيل الدخول: ${error.message}`, 'error');
+    if (error) return setStatus(`Sign-in failed: ${error.message}`, 'error');
     await route();
   });
   const forgot = document.getElementById('forgotLink');
@@ -383,15 +383,15 @@ function resetRequestScreen(prefillEmail = '', message = '', kind = '') {
   app.innerHTML = `
     <div class="auth-shell">
       <div class="auth-card">
-        <div class="brand-lockup"><span class="brand-mark">م</span><div><b>مصنعي</b><small>Factory System V1</small></div></div>
-        <h1>استعادة كلمة المرور</h1>
-        <p class="muted">اكتب إيميلك وهنبعتلك لينك تحدّد منه كلمة مرور جديدة.</p>
+        <div class="brand-lockup"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Garment Factory Management</small></div></div>
+        <h1>Reset your password</h1>
+        <p class="muted">Enter your email and we will send you a link to set a new password.</p>
         <div class="global-status ${kind}">${escapeHtml(message)}</div>
         <form id="resetForm" class="stack-form">
-          <label>البريد الإلكتروني<input id="resetEmail" type="email" autocomplete="email" required value="${escapeHtml(prefillEmail)}" /></label>
-          <button type="submit">ابعتلي لينك الاستعادة</button>
+          <label>Email<input id="resetEmail" type="email" autocomplete="email" required value="${escapeHtml(prefillEmail)}" /></label>
+          <button type="submit">Send reset link</button>
         </form>
-        <button type="button" id="backToLogin" class="link-button" style="margin-top:14px">رجوع لتسجيل الدخول</button>
+        <button type="button" id="backToLogin" class="link-button" style="margin-top:14px">Back to sign in</button>
       </div>
     </div>`;
   document.getElementById('backToLogin').onclick = () => loginScreen();
@@ -399,11 +399,11 @@ function resetRequestScreen(prefillEmail = '', message = '', kind = '') {
     event.preventDefault();
     const email = document.getElementById('resetEmail').value.trim();
     if (!email) return;
-    setStatus('جارٍ إرسال اللينك…');
+    setStatus('Sending the link…');
     const redirectTo = `${location.origin}${location.pathname}?reset=1`;
     const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
-    if (error) return setStatus(`تعذر إرسال اللينك: ${error.message}`, 'error');
-    resetRequestScreen(email, 'لو الإيميل ده مسجل عندنا، هيوصلك لينك لتحديد كلمة مرور جديدة خلال دقيقة. راجع الوارد والسبام.', 'info');
+    if (error) return setStatus(`Could not send the link: ${error.message}`, 'error');
+    resetRequestScreen(email, 'If this email is registered, a link to set a new password will arrive within a minute. Check your inbox and spam.', 'info');
   });
 }
 
@@ -411,16 +411,16 @@ function newPasswordScreen(message = '') {
   app.innerHTML = `
     <div class="auth-shell">
       <div class="auth-card">
-        <div class="brand-lockup"><span class="brand-mark">م</span><div><b>مصنعي</b><small>Factory System V1</small></div></div>
-        <h1>كلمة مرور جديدة</h1>
-        <p class="muted">اكتب كلمة المرور الجديدة مرتين. 8 حروف على الأقل.</p>
+        <div class="brand-lockup"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Garment Factory Management</small></div></div>
+        <h1>New password</h1>
+        <p class="muted">Enter the new password twice. At least 8 characters.</p>
         <div class="global-status ${message ? 'error' : ''}">${escapeHtml(message)}</div>
         <form id="newPwForm" class="stack-form">
-          <label>كلمة المرور الجديدة<input id="newPw" type="password" autocomplete="new-password" minlength="8" required /></label>
-          <label>تأكيد كلمة المرور<input id="newPw2" type="password" autocomplete="new-password" minlength="8" required /></label>
-          <button type="submit">حفظ كلمة المرور والدخول</button>
+          <label>New password<input id="newPw" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <label>Confirm password<input id="newPw2" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <button type="submit">Save password and sign in</button>
         </form>
-        <button type="button" id="newPwNewLink" class="link-button" style="margin-top:14px">مش شغال؟ اطلب لينك جديد</button>
+        <button type="button" id="newPwNewLink" class="link-button" style="margin-top:14px">Not working? Request a new link</button>
       </div>
     </div>`;
   const newLinkBtn = document.getElementById('newPwNewLink');
@@ -433,22 +433,22 @@ function newPasswordScreen(message = '') {
     event.preventDefault();
     const p1 = document.getElementById('newPw').value;
     const p2 = document.getElementById('newPw2').value;
-    if (p1.length < 8) return setStatus('كلمة المرور لازم 8 حروف على الأقل.', 'error');
-    if (p1 !== p2) return setStatus('الكلمتين مش متطابقتين.', 'error');
-    setStatus('جارٍ حفظ كلمة المرور…');
+    if (p1.length < 8) return setStatus('Password must be at least 8 characters.', 'error');
+    if (p1 !== p2) return setStatus('The two passwords do not match.', 'error');
+    setStatus('Saving password…');
     let { data: sessionData } = await client.auth.getSession();
     if (!sessionData?.session) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       ({ data: sessionData } = await client.auth.getSession());
     }
-    if (!sessionData?.session) return setStatus('اللينك مش صالح أو انتهت صلاحيته. اطلب لينك جديد من «نسيت كلمة المرور؟».', 'error');
+    if (!sessionData?.session) return setStatus('This link is invalid or expired. Request a new one from "Forgot your password?".', 'error');
     const { error } = await client.auth.updateUser({ password: p1 });
-    if (error) return setStatus(`تعذر حفظ كلمة المرور: ${error.message}`, 'error');
+    if (error) return setStatus(`Could not save the password: ${error.message}`, 'error');
     window.__masna3iPwSet = true;
     window.__masna3iRecoveryMode = false;
     window.__masna3iRecoveryError = false;
     try { history.replaceState(null, '', location.pathname); } catch (_) {}
-    setStatus('تم حفظ كلمة المرور. جارٍ الدخول…', 'info');
+    setStatus('Password saved. Signing in…', 'info');
     await new Promise((resolve) => setTimeout(resolve, 800));
     await route();
   });
@@ -457,23 +457,23 @@ function newPasswordScreen(message = '') {
 function onboardingScreen() {
   app.innerHTML = `
     <div class="auth-shell"><div class="auth-card">
-      <div class="brand-lockup"><span class="brand-mark">م</span><div><b>مصنعي</b><small>Factory System V1</small></div></div>
-      <h1>الإعداد الأول للمصنع</h1>
-      <p class="muted">الحساب مسجل، ولا يوجد مصنع مرتبط به بعد. أنشئ المصنع الأول من هنا.</p>
+      <div class="brand-lockup"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Garment Factory Management</small></div></div>
+      <h1>Set up your factory</h1>
+      <p class="muted">Your account is registered but has no factory yet. Create your first factory here.</p>
       <form id="factoryForm" class="stack-form">
-        <label>اسم المصنع<input id="factoryName" required maxlength="120" placeholder="مثال: مصنع النور" /></label>
-        <button type="submit">إنشاء المصنع</button>
+        <label>Factory name<input id="factoryName" required maxlength="120" placeholder="e.g. Nile Apparel" /></label>
+        <button type="submit">Create factory</button>
       </form>
-      <button id="logout" class="button secondary">تسجيل الخروج</button>
+      <button id="logout" class="button secondary">Sign out</button>
       <div class="global-status"></div>
     </div></div>`;
   document.getElementById('factoryForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     const name = document.getElementById('factoryName').value.trim();
     if (!name) return;
-    setStatus('جارٍ إنشاء المصنع…');
+    setStatus('Creating the factory…');
     const { error } = await client.rpc('create_first_factory', { p_name: name });
-    if (error) return setStatus(`تعذر إنشاء المصنع: ${error.message}`, 'error');
+    if (error) return setStatus(`Could not create the factory: ${error.message}`, 'error');
     await route();
   });
   document.getElementById('logout').onclick = async () => { await client.auth.signOut(); await route(); };
@@ -515,12 +515,12 @@ async function buildShell() {
   app.innerHTML = `
     <div class="app-shell">
       <aside class="sidebar">
-        <div class="side-brand"><span class="brand-mark">م</span><div><b>مصنعي</b><small>إدارة أسهل .. إنتاج أفضل</small></div></div>
+        <div class="side-brand"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Production made simple</small></div></div>
         <nav>${groupedNav}</nav>
-        <div class="side-footer"><div class="factory-chip"><b>${escapeHtml(state.factory?.name || 'المصنع')}</b><span>${escapeHtml(myRoles().join(' · '))}</span></div><button id="logout" class="logout">↪ تسجيل الخروج</button></div>
+        <div class="side-footer"><div class="factory-chip"><b>${escapeHtml(state.factory?.name || 'Factory')}</b><span>${escapeHtml(myRoles().join(' · '))}</span></div><button id="logout" class="logout">↪ Sign out</button></div>
       </aside>
       <main class="content-shell">
-        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="القائمة" title="القائمة">☰</button><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">الرئيسية</h1></div></div><div class="top-actions"><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
+        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="Menu" title="Menu">☰</button><div><span class="crumb">Fabrio /</span><h1 id="pageHeading">Dashboard</h1></div></div><div class="top-actions"><button id="refresh" class="icon-button" title="Refresh">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'F').toUpperCase())}</span><div><b>${escapeHtml(email || 'User')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
         <div class="global-status"></div>
         <section id="view" class="view"></section>
       </main>
@@ -545,9 +545,9 @@ function statCard(icon, label, value, meta = '') {
   return `<div class="stat-card"><div class="stat-icon">${icon}</div><div><span>${label}</span><strong>${value}</strong><small>${meta}</small></div></div>`;
 }
 
-function table(headers, rows, empty = 'لا توجد حركات مسجلة حتى الآن.') {
+function table(headers, rows, empty = 'No records yet.') {
   const body = Array.isArray(rows) ? rows.join('') : String(rows ?? '');
-  if (!body) return `<div class="empty-state"><b>${empty}</b><span>البيانات ستظهر هنا عند تسجيل أول حركة فعلية.</span></div>`;
+  if (!body) return `<div class="empty-state"><b>${empty}</b><span>Data appears here once you record your first transaction.</span></div>`;
   return `<div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
@@ -568,23 +568,23 @@ async function renderRoute(force = false) {
     const note = document.createElement('div');
     note.id = 'roleNote';
     note.className = 'role-note';
-    note.textContent = 'عرض فقط — دورك الحالي مش بيسمح بالكتابة في الشاشة دي';
+    note.textContent = 'Read only — your role cannot edit this screen';
     const view = document.getElementById('view');
     if (view && view.parentElement) view.parentElement.insertBefore(note, view);
   }
 
   const loader = resolveRoute(key);
   if (typeof loader !== 'function') {
-    setStatus(`الشاشة غير جاهزة: ${key}`, 'error');
+    setStatus(`Screen not ready: ${key}`, 'error');
     return;
   }
 
   const view = document.getElementById('view');
   if (view) {
-    view.innerHTML = '<div class="panel empty-state"><b>جارٍ فتح الشاشة…</b><span>بنحمّل البيانات الفعلية، استنى لحظة.</span></div>';
+    view.innerHTML = '<div class="panel empty-state"><b>Opening…</b><span>Loading live data.</span></div>';
   }
   try {
-    setStatus('جارٍ تحميل البيانات…');
+    setStatus('Loading data…');
     await loader();
     if (token !== renderToken) return;
     enhanceDates(document);
@@ -594,7 +594,7 @@ async function renderRoute(force = false) {
   } catch (error) {
     if (token !== renderToken) return;
     console.error(error);
-    setStatus(`تعذر تحميل الشاشة: ${error.message}`, 'error');
+    setStatus(`Could not load the screen: ${error.message}`, 'error');
   }
 }
 
@@ -622,7 +622,7 @@ function bindInnerNav() {
 
 async function route() {
   if (window.__masna3iRecoveryMode && !window.__masna3iPwSet) {
-    return newPasswordScreen(window.__masna3iRecoveryError ? 'اللينك ده انتهت صلاحيته أو اتستخدم قبل كده. اطلب لينك جديد.' : '');
+    return newPasswordScreen(window.__masna3iRecoveryError ? 'This link has expired or was already used. Request a new one.' : '');
   }
   if (routeInFlight) return routeInFlight;
   routeInFlight = (async () => {
@@ -630,12 +630,12 @@ async function route() {
     if (!session) return loginScreen();
     state.user = session.user;
     const { data: memberships, error } = await client.from('factory_memberships').select('factory_id,role,roles,active').eq('user_id', session.user.id).eq('active', true);
-    if (error) return loginScreen(`تعذر قراءة صلاحية المصنع: ${error.message}`);
+    if (error) return loginScreen(`Could not read factory access: ${error.message}`);
     if (!memberships?.length) return onboardingScreen();
     state.membership = memberships[0];
     window.__masna3iRoles = (memberships[0].roles && memberships[0].roles.length) ? memberships[0].roles : [memberships[0].role];
     const { data: factories, error: factoryError } = await client.from('factories').select('id,name,active,logo_data_url,phones,whatsapp,address,whatsapp_qr_data_url').eq('id', memberships[0].factory_id).limit(1);
-    if (factoryError) return loginScreen(`تعذر قراءة المصنع: ${factoryError.message}`);
+    if (factoryError) return loginScreen(`Could not read the factory: ${factoryError.message}`);
     state.factory = factories?.[0] || null;
     window.__masna3iFactory = state.factory;
     await buildShell();
