@@ -20,45 +20,45 @@
   const accountRows = moneyBalances.map(a =>
     `<tr>
       <td><b>${escapeHtml(a.name)}</b></td>
-      <td>${escapeHtml(a.kind === 'cash' ? 'نقدية' : 'بنك')}</td>
-      <td><b>${moneyWithSign(a.balance)}</b>${isNegativeMoney(a.balance) ? ' <span class="status-pill warning">رصيد سالب</span>' : ''}</td>
-      <td><span class="status-pill ${a.active ? 'ok' : 'neutral'}">${a.active ? 'نشط' : 'غير نشط'}</span></td>
-      <td><button class="table-button" data-toggle-money-account="${escapeHtml(a.account_id)}" data-next-active="${a.active ? 'false' : 'true'}">${a.active ? 'تعطيل' : 'تفعيل'}</button></td>
+      <td>${escapeHtml(a.kind === 'cash' ? 'Cash' : 'Bank')}</td>
+      <td><b>${moneyWithSign(a.balance)}</b>${isNegativeMoney(a.balance) ? ' <span class="status-pill warning">Negative balance</span>' : ''}</td>
+      <td><span class="status-pill ${a.active ? 'ok' : 'neutral'}">${a.active ? 'Active' : 'Inactive'}</span></td>
+      <td><button class="table-button" data-toggle-money-account="${escapeHtml(a.account_id)}" data-next-active="${a.active ? 'false' : 'true'}">${a.active ? 'Disable' : 'Enable'}</button></td>
     </tr>`
   );
 
   document.getElementById('view').innerHTML = `
-    <div class="hero"><div><h2>الحسابات</h2><p>حسابات العملاء والموردين والنقدية والبنك في مكان واحد، مع فصل واضح بين رصيد الكيان والحساب المالي.</p></div></div>
+    <div class="hero"><div><h2>Accounts</h2><p>Customers, suppliers, cash and bank in one place, with entity balances kept separate from money accounts.</p></div></div>
     <div class="stats-grid">
-      ${statCard('●','رصيد العملاء',money(customerDue),`${qty(customers.length)} عميل`)}
-      ${statCard('▰','رصيد الموردين',money(supplierDue),`${qty(suppliers.length)} مورد`)}
-      ${statCard('▥','مصروفات مسجلة',money(expenseTotal),'من الحركات الأصلية')}
-      ${statCard('▣','النقدية والبنك',moneyWithSign(cash),isNegativeMoney(cash) ? 'رصيد سالب — الخزنة مدينة' : `${qty(activeAccounts.length)} حساب نشط`)}
+      ${statCard('●','Customer balances',money(customerDue),`${qty(customers.length)} customers`)}
+      ${statCard('▰','Supplier balances',money(supplierDue),`${qty(suppliers.length)} suppliers`)}
+      ${statCard('▥','Expenses posted',money(expenseTotal),'from real movements')}
+      ${statCard('▣','Cash & bank',moneyWithSign(cash),isNegativeMoney(cash) ? 'negative balance' : `${qty(activeAccounts.length)} active accounts`)}
     </div>
 
     <div class="panel">
       <div class="panel-head">
-        <div><h3>حسابات النقدية والبنك</h3><span>تُستخدم في التحصيلات ومدفوعات الموردين والمصروفات. التعطيل لا يحذف التاريخ.</span></div>
-        <button class="button" data-add-money-account>＋ إضافة حساب</button>
+        <div><h3>Cash and bank accounts</h3><span>Used for collections, supplier payments and expenses. Disabling keeps history.</span></div>
+        <button class="button" data-add-money-account>＋ Add account</button>
       </div>
-      ${table(['اسم الحساب','النوع','الرصيد الحالي','الحالة','الإجراء'], accountRows, 'لا توجد حسابات نقدية أو بنكية بعد.')}
+      ${table(['Account','Type','Balance','Status','Action'], accountRows, 'No cash or bank accounts yet.')}
     </div>
 
     <div class="two-col">
       <div class="panel">
-        <div class="panel-head"><div><h3>العملاء</h3><span>كل عميل له حساب يظهر فيه فواتيره وتحصيلاته ومرتجعاته.</span></div><button class="button secondary" data-add-customer>＋ إضافة عميل</button></div>
-        ${table(['الكود','اسم العميل','الهاتف','المطلوب','لصالح العميل','الحساب'], customers.map(c=>{
+        <div class="panel-head"><div><h3>Customers</h3><span>Each customer account shows invoices, payments and returns.</span></div><button class="button secondary" data-add-customer>＋ Add customer</button></div>
+        ${table(['Code','Customer','Phone','Due','In credit','Account'], customers.map(c=>{
           const b = customerBalances.find(x=>x.customer_id===c.id) || {};
           const due = Number(b.amount_due||0);
-          return `<tr><td><b>${escapeHtml(c.code || '—')}</b></td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.phone || '—')}</td><td>${money(due)}</td><td>${money(b.customer_credit)}</td><td><button class="table-button" data-account-statement="${escapeHtml(c.id)}" data-account-type="customer">فتح الحساب</button>${due > 0 ? ` <button class="table-button" data-collect-customer="${escapeHtml(c.id)}">تحصيل</button>` : ''}</td></tr>`;
-        }), 'لا يوجد عملاء مسجلون حتى الآن.')}
+          return `<tr><td><b>${escapeHtml(c.code || '—')}</b></td><td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.phone || '—')}</td><td>${money(due)}</td><td>${money(b.customer_credit)}</td><td><button class="table-button" data-account-statement="${escapeHtml(c.id)}" data-account-type="customer">Open account</button>${due > 0 ? ` <button class="table-button" data-collect-customer="${escapeHtml(c.id)}">Collect</button>` : ''}</td></tr>`;
+        }), 'No customers yet.')}
       </div>
-      <div class="panel"><div class="panel-head"><div><h3>الموردون</h3><span>المشتريات والمدفوعات ومرتجعات الشراء.</span></div><button class="button secondary" data-add-supplier>＋ إضافة مورد</button></div>${table(['اسم المورد','الهاتف','الحساب'], suppliers.map(s=>`<tr><td><b>${escapeHtml(s.name)}</b></td><td>${escapeHtml(s.phone || '—')}</td><td><button class="table-button" data-account-statement="${escapeHtml(s.id)}" data-account-type="supplier">كشف الحساب</button></td></tr>`), 'لا يوجد موردون مسجلون حتى الآن.')}</div>
+      <div class="panel"><div class="panel-head"><div><h3>Suppliers</h3><span>Purchases, payments and purchase returns.</span></div><button class="button secondary" data-add-supplier>＋ Add supplier</button></div>${table(['Supplier','Phone','Account'], suppliers.map(s=>`<tr><td><b>${escapeHtml(s.name)}</b></td><td>${escapeHtml(s.phone || '—')}</td><td><button class="table-button" data-account-statement="${escapeHtml(s.id)}" data-account-type="supplier">Statement</button></td></tr>`), 'No suppliers yet.')}</div>
     </div>
 
     <div class="two-col">
-      <div class="panel"><h3>سداد الموردين</h3><p class="muted">دفعة مستقلة عن الشراء وتستخدم نفس حسابات النقدية والبنك النشطة.</p><button class="button secondary" data-nav="supplier-payments">فتح مدفوعات الموردين</button></div>
-      <div class="panel"><h3>المصروفات</h3><p class="muted">المصروفات مرتبطة بحساب الدفع المختار ولا تدخل تلقائيًا في تكلفة الموديل.</p><button class="button secondary" data-nav="expenses">فتح المصروفات</button></div>
+      <div class="panel"><h3>Supplier payments</h3><p class="muted">A payment separate from the purchase, using the same active cash and bank accounts.</p><button class="button secondary" data-nav="supplier-payments">Open supplier payments</button></div>
+      <div class="panel"><h3>Expenses</h3><p class="muted">Expenses post to the chosen paying account and do not enter style cost automatically.</p><button class="button secondary" data-nav="expenses">Open expenses</button></div>
     </div>
   `;
 

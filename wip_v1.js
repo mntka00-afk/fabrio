@@ -15,7 +15,7 @@
   }
 
   function isDuplicateDocument(error) {
-    return error?.code === '23505' || /already exists|متسجل بالفعل/i.test(error?.message || '');
+    return error?.code === '23505' || /already exists/i.test(error?.message || '');
   }
 
   function getRowContext(button) {
@@ -29,13 +29,13 @@
 
   async function moveToReady(button) {
     const context = getRowContext(button);
-    if (!context?.code) return alert('تعذر تحديد الموديل. حدّث الصفحة وحاول مرة أخرى.');
+    if (!context?.code) return alert('Could not identify the style. Refresh and try again.');
     if (!Number.isInteger(context.pieces) || context.pieces <= 0) {
-      return alert('اكتب عدد القطع المراد تحويلها إلى READY أولاً.');
+      return alert('Enter how many pieces to move to READY first.');
     }
 
     button.disabled = true;
-    button.textContent = 'جارٍ التحويل…';
+    button.textContent = 'Moving…';
 
     try {
       const { data: models, error: modelError } = await client
@@ -44,7 +44,7 @@
         .eq('code', context.code)
         .limit(1);
       if (modelError) throw modelError;
-      if (!models?.length) throw new Error('الموديل غير موجود.');
+      if (!models?.length) throw new Error('Style not found.');
 
       const { data: lots, error: lotError } = await client
         .from('wip_lots')
@@ -55,9 +55,9 @@
         .order('id', { ascending: true })
         .limit(1);
       if (lotError) throw lotError;
-      if (!lots?.length) throw new Error('لا توجد كمية WIP متاحة لهذا الموديل.');
+      if (!lots?.length) throw new Error('No WIP quantity available for this style.');
       if (context.pieces > Number(lots[0].remaining_pieces)) {
-        throw new Error(`لا يمكن تحويل ${context.pieces} قطعة؛ المتاح في WIP هو ${lots[0].remaining_pieces} فقط.`);
+        throw new Error(`Cannot move ${context.pieces} pieces; only ${lots[0].remaining_pieces} are in WIP.`);
       }
 
       let documentNumber = pendingDocuments.get(context.code);
@@ -74,7 +74,7 @@
       if (rpcError) {
         if (isDuplicateDocument(rpcError)) {
           pendingDocuments.delete(context.code);
-          alert('العملية دي كانت متسجلة بالفعل — مفيش حاجة اتكررت.');
+          alert('This move was already recorded — nothing was duplicated.');
           location.hash = 'wip';
           clearReadCache(); renderRoute(true);
           return;
@@ -83,20 +83,20 @@
       }
       pendingDocuments.delete(context.code);
 
-      alert(`تم تحويل ${context.pieces} قطعة إلى READY بنجاح.`);
+      alert(`${context.pieces} pieces moved to READY.`);
       location.hash = 'wip';
       clearReadCache(); renderRoute(true);
     } catch (error) {
       button.disabled = false;
-      button.textContent = 'تحويل إلى READY';
-      alert(`تعذر التحويل: ${error.message || 'حدث خطأ غير معروف.'}`);
+      button.textContent = 'Move to READY';
+      alert(`Could not move: ${error.message || 'unknown error'}`);
     }
   }
 
   document.addEventListener('click', (event) => {
     const button = event.target.closest('button.table-button');
     if (!button) return;
-    if (!button.textContent.includes('تحويل إلى READY')) return;
+    if (!button.textContent.includes('Move to READY')) return;
     event.preventDefault();
     event.stopPropagation();
     moveToReady(button);
@@ -105,8 +105,8 @@
 
   async function wipView() {
     const rows = await fetchOne('v_wip_balances', 'model_id,model_code,model_name,wip_pieces');
-    const tr = rows.map((r) => `<tr><td><b>${escapeHtml(r.model_code)}</b><br><span class="subtext">${escapeHtml(r.model_name)}</span></td><td>${qty(r.wip_pieces)}</td><td><input class="inline-input" value="0" min="0" type="number" /></td><td><button class="table-button">تحويل إلى READY</button></td></tr>`);
-    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>WIP</h2><p>القطع تحت التجهيز والتحويل إلى READY.</p></div><span class="read-rule">التحويل الجزئي مسموح، ولا يمكن تجاوز المتاح في WIP.</span></div><div class="stats-grid">${statCard('▤','إجمالي WIP',qty(rows.reduce((s,r)=>s+Number(r.wip_pieces||0),0)),'قطعة تحت التجهيز')}${statCard('◈','عدد الموديلات',qty(rows.length),'بها WIP')}</div><div class="panel">${table(['الموديل','WIP','تحويل مقترح','الإجراء'], tr, 'لا توجد قطع تحت التجهيز حتى الآن.')}</div>`;
+    const tr = rows.map((r) => `<tr><td><b>${escapeHtml(r.model_code)}</b><br><span class="subtext">${escapeHtml(r.model_name)}</span></td><td>${qty(r.wip_pieces)}</td><td><input class="inline-input" value="0" min="0" type="number" /></td><td><button class="table-button">Move to READY</button></td></tr>`);
+    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>WIP</h2><p>Pieces in progress and their move to READY.</p></div><span class="read-rule">Partial moves are allowed and cannot exceed what is in WIP.</span></div><div class="stats-grid">${statCard('▤','Total WIP',qty(rows.reduce((s,r)=>s+Number(r.wip_pieces||0),0)),'pieces in progress')}${statCard('◈','Styles',qty(rows.length),'with WIP')}</div><div class="panel">${table(['Style','WIP','Suggested move','Action'], tr, 'Nothing in progress yet.')}</div>`;
   }
   window.wipView = wipView;
 })();

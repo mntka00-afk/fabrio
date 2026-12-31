@@ -124,7 +124,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, (c) => ({ 
 
 function pageTitle(key) {
   const titleKey = key === 'model-detail' ? 'models' : key;
-  return NAV.find(([id]) => id === titleKey)?.[2] || 'Fabrio';
+  return NAV.find(([id]) => id === titleKey)?.[2] || BRAND.name;
 }
 
 // مفتاح المسودة: لو المصنع لسه ما اتحملش وقت الحفظ بيتكتب 'unknown'،
@@ -353,7 +353,7 @@ function loginScreen(message = '') {
   app.innerHTML = `
     <div class="auth-shell">
       <div class="auth-card">
-        <div class="brand-lockup"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Garment Factory Management</small></div></div>
+        <div class="brand-lockup"><span class="brand-mark">${escapeHtml(BRAND.mark)}</span><div><b>${escapeHtml(BRAND.name)}</b><small>${escapeHtml(BRAND.subtitle)}</small></div></div>
         <div class="global-status error">${escapeHtml(message)}</div>
         <h1>Sign in</h1>
         <p class="muted">Sign in with your factory account.</p>
@@ -383,7 +383,7 @@ function resetRequestScreen(prefillEmail = '', message = '', kind = '') {
   app.innerHTML = `
     <div class="auth-shell">
       <div class="auth-card">
-        <div class="brand-lockup"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Garment Factory Management</small></div></div>
+        <div class="brand-lockup"><span class="brand-mark">${escapeHtml(BRAND.mark)}</span><div><b>${escapeHtml(BRAND.name)}</b><small>${escapeHtml(BRAND.subtitle)}</small></div></div>
         <h1>Reset your password</h1>
         <p class="muted">Enter your email and we will send you a link to set a new password.</p>
         <div class="global-status ${kind}">${escapeHtml(message)}</div>
@@ -411,7 +411,7 @@ function newPasswordScreen(message = '') {
   app.innerHTML = `
     <div class="auth-shell">
       <div class="auth-card">
-        <div class="brand-lockup"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Garment Factory Management</small></div></div>
+        <div class="brand-lockup"><span class="brand-mark">${escapeHtml(BRAND.mark)}</span><div><b>${escapeHtml(BRAND.name)}</b><small>${escapeHtml(BRAND.subtitle)}</small></div></div>
         <h1>New password</h1>
         <p class="muted">Enter the new password twice. At least 8 characters.</p>
         <div class="global-status ${message ? 'error' : ''}">${escapeHtml(message)}</div>
@@ -457,7 +457,7 @@ function newPasswordScreen(message = '') {
 function onboardingScreen() {
   app.innerHTML = `
     <div class="auth-shell"><div class="auth-card">
-      <div class="brand-lockup"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Garment Factory Management</small></div></div>
+      <div class="brand-lockup"><span class="brand-mark">${escapeHtml(BRAND.mark)}</span><div><b>${escapeHtml(BRAND.name)}</b><small>${escapeHtml(BRAND.subtitle)}</small></div></div>
       <h1>Set up your factory</h1>
       <p class="muted">Your account is registered but has no factory yet. Create your first factory here.</p>
       <form id="factoryForm" class="stack-form">
@@ -515,12 +515,12 @@ async function buildShell() {
   app.innerHTML = `
     <div class="app-shell">
       <aside class="sidebar">
-        <div class="side-brand"><span class="brand-mark">F</span><div><b>Fabrio</b><small>Production made simple</small></div></div>
+        <div class="side-brand"><span class="brand-mark">${escapeHtml(BRAND.mark)}</span><div><b>${escapeHtml(BRAND.name)}</b><small>${escapeHtml(BRAND.tagline)}</small></div></div>
         <nav>${groupedNav}</nav>
         <div class="side-footer"><div class="factory-chip"><b>${escapeHtml(state.factory?.name || 'Factory')}</b><span>${escapeHtml(myRoles().join(' · '))}</span></div><button id="logout" class="logout">↪ Sign out</button></div>
       </aside>
       <main class="content-shell">
-        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="Menu" title="Menu">☰</button><div><span class="crumb">Fabrio /</span><h1 id="pageHeading">Dashboard</h1></div></div><div class="top-actions"><button id="refresh" class="icon-button" title="Refresh">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'F').toUpperCase())}</span><div><b>${escapeHtml(email || 'User')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
+        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="Menu" title="Menu">☰</button><div><span class="crumb">${escapeHtml(BRAND.name)} /</span><h1 id="pageHeading">Dashboard</h1></div></div><div class="top-actions"><button id="refresh" class="icon-button" title="Refresh">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || BRAND.mark).toUpperCase())}</span><div><b>${escapeHtml(email || 'User')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
         <div class="global-status"></div>
         <section id="view" class="view"></section>
       </main>

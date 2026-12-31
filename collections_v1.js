@@ -28,47 +28,47 @@
       <td>${escapeHtml(r.reference || '—')}</td>
       <td>${escapeHtml(accounts.find((a) => a.id === r.account_id)?.name || '—')}</td>
       <td><b>${money(r.amount)}</b></td>
-      <td>${r.reversal_of_id ? '<span class="status-pill neutral">مستند إلغاء</span>' : '<span class="status-pill ok">مسجل</span>'}</td>
+      <td>${r.reversal_of_id ? '<span class="status-pill neutral">Reversal</span>' : '<span class="status-pill ok">Posted</span>'}</td>
       <td>${r.reversal_of_id
         ? '—'
-        : `<button type="button" class="table-button" data-cancel-collection="${escapeHtml(r.id)}" data-cancel-label="${escapeHtml(r.reference || '')}">إلغاء</button>`}</td>
+        : `<button type="button" class="table-button" data-cancel-collection="${escapeHtml(r.id)}" data-cancel-label="${escapeHtml(r.reference || '')}">Reverse</button>`}</td>
     </tr>`);
 
   document.getElementById('view').innerHTML = `
     <div class="hero">
-      <div><h2>التحصيلات</h2><p>التحصيل بينزل على حساب العميل ككل، مش على فاتورة معينة. الفواتير للمراجعة والتنظيم فقط.</p></div>
-      <button class="button" data-open-customer-picker>＋ تحصيل من عميل</button>
+      <div><h2>Collections</h2><p>Money is received against the customer account as a whole, not a specific invoice. Invoices are the document of record.</p></div>
+      <button class="button" data-open-customer-picker>＋ Receive from customer</button>
     </div>
     ${!activeAccounts.length ? `<div class="panel note-panel">
-      <h3>الحسابات النقدية / البنكية غير مُعدة</h3>
-      <p>أنشئ خزينة أو حسابًا بنكيًا مرة واحدة. الحساب سيظهر بعدها تلقائيًا في التحصيلات والمدفوعات والمصروفات.</p>
-      <button class="button" data-add-money-account>＋ إنشاء حساب نقدية / بنك</button>
+      <h3>No cash or bank account yet</h3>
+      <p>Create a cash or bank account once. It then appears in collections, payments and expenses.</p>
+      <button class="button" data-add-money-account>＋ Create cash / bank account</button>
     </div>` : ''}
     ${unassignedOpenInvoices.length ? `<div class="panel note-panel">
-      <h3>تنبيه: فواتير بدون حساب عميل</h3>
-      <p>يوجد ${qty(unassignedOpenInvoices.length)} فاتورة مستحقة بقيمة <b>${money(unassignedOutstanding)}</b> غير مرتبطة بعميل مسجل، لذلك لن تظهر داخل حساب عميل.</p>
-      <button class="button secondary" data-nav="invoices">مراجعة فواتير بدون عميل</button>
+      <h3>Note: invoices without a customer</h3>
+      <p>${qty(unassignedOpenInvoices.length)} open invoice(s) worth <b>${money(unassignedOutstanding)}</b> have no registered customer, so they do not appear on a customer account.</p>
+      <button class="button secondary" data-nav="invoices">Review invoices without a customer</button>
     </div>` : ''}
     <div class="stats-grid">
-      ${statCard('▣', 'إجمالي المستحق من العملاء', money(totalOutstanding), `${qty(debtors.length)} عميل عليه مستحق`)}
-      ${statCard('✓', 'إجمالي التحصيلات', money(totalCollected), 'حركات فعلية مسجلة')}
-      ${statCard('●', 'حسابات نقدية/بنك', qty(activeAccounts.length), 'متاحة للتحصيل')}
-      ${statCard('↗', 'العملاء القابلون للتحصيل', qty(debtors.length), 'ابدأ من حساب العميل')}
+      ${statCard('▣', 'Total due from customers', money(totalOutstanding), `${qty(debtors.length)} customers owing`)}
+      ${statCard('✓', 'Total collected', money(totalCollected), 'posted movements')}
+      ${statCard('●', 'Cash / bank accounts', qty(activeAccounts.length), 'available')}
+      ${statCard('↗', 'Customers to collect from', qty(debtors.length), 'start from the account')}
     </div>
     <div class="panel">
-      <div class="panel-head"><div><h3>حسابات العملاء المفتوحة</h3><span>التحصيل على حساب العميل ككل. العميل يقدر يدفع أكتر من فواتيره والباقي يبقى رصيد لصالحه.</span></div></div>
-      ${table(['العميل','الكود','المستحق','لصالح العميل','الإجراء'], debtors.map((r) => `
+      <div class="panel-head"><div><h3>Open customer accounts</h3><span>Collected against the account as a whole; overpayment stays as credit.</span></div></div>
+      ${table(['Customer','Code','Due','In credit','Action'], debtors.map((r) => `
         <tr>
           <td><b>${escapeHtml(r.name)}</b></td>
           <td>${escapeHtml(r.code || '—')}</td>
           <td><b>${money(r.amount_due)}</b></td>
           <td>${money(r.customer_credit)}</td>
-          <td><button class="button" data-open-customer-account="${escapeHtml(r.customer_id)}">فتح الحساب</button><button class="table-button" data-collect-customer="${escapeHtml(r.customer_id)}">تحصيل</button></td>
-        </tr>`), 'لا توجد حسابات عملاء عليها مستحقات حاليًا.')}
+          <td><button class="button" data-open-customer-account="${escapeHtml(r.customer_id)}">Open account</button><button class="table-button" data-collect-customer="${escapeHtml(r.customer_id)}">Collect</button></td>
+        </tr>`), 'No customer accounts with balances.')}
     </div>
     <div class="panel collection-panel">
-      <div class="panel-head"><div><h3>آخر حركات التحصيل</h3><span>كل حركة مرتبطة بحساب نقدية أو بنك.</span></div></div>
-      ${table(['التاريخ','المرجع','الحساب','القيمة','الحالة','إجراء'], rows, 'لا توجد تحصيلات حتى الآن.')}
+      <div class="panel-head"><div><h3>Recent collections</h3><span>Every entry hits a cash or bank account.</span></div></div>
+      ${table(['Date','Reference','Account','Amount','Status','Action'], rows, 'No collections yet.')}
     </div>
   `;
   bindInnerNav();

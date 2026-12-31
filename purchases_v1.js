@@ -20,22 +20,22 @@
   }
 
   function lineTemplate(materials, index) {
-    const options = materials.map((m) => `<option value="${m.id}">${esc(m.code)} — ${esc(m.name)} (${m.kind === 'fabric' ? 'قماش' : 'إكسسوار'})</option>`).join('');
+    const options = materials.map((m) => `<option value="${m.id}">${esc(m.code)} — ${esc(m.name)} (${m.kind === 'fabric' ? 'Fabric' : 'Trim'})</option>`).join('');
     return `<div class="purchase-line" data-purchase-line="${index}">
-      <label>الصنف<select data-purchase-material required><option value="">اختر الصنف</option>${options}</select></label>
-      <label>اللون / البيان<input data-purchase-color maxlength="120" placeholder="اختياري" /></label>
-      <label>الكمية<input data-purchase-qty type="number" min="0.001" step="0.001" required /></label>
-      <label>سعر الوحدة<input data-purchase-price type="number" min="0" step="0.01" required /></label>
-      <button type="button" class="button secondary purchase-remove" data-remove-purchase-line ${index === 0 ? 'disabled' : ''}>حذف</button>
+      <label>Item<select data-purchase-material required><option value="">Select item</option>${options}</select></label>
+      <label>Color / description<input data-purchase-color maxlength="120" placeholder="Optional" /></label>
+      <label>Quantity<input data-purchase-qty type="number" min="0.001" step="0.001" required /></label>
+      <label>Unit price<input data-purchase-price type="number" min="0" step="0.01" required /></label>
+      <button type="button" class="button secondary purchase-remove" data-remove-purchase-line ${index === 0 ? 'disabled' : ''}>Remove</button>
     </div>`;
   }
 
   async function openPurchaseModal() {
     let data;
-    try { data = await loadData(); } catch (e) { alert(`تعذر تحميل بيانات الشراء: ${e.message}`); return; }
+    try { data = await loadData(); } catch (e) { alert(`Could not load purchase data: ${e.message}`); return; }
     if (!data.suppliers.length || !data.materials.length) {
-      const missing = [!data.suppliers.length ? 'مورد' : '', !data.materials.length ? 'صنف/خامة' : ''].filter(Boolean).join(' و ');
-      alert(`قبل تسجيل شراء يجب تعريف ${missing} أولًا.`);
+      const missing = [!data.suppliers.length ? 'supplier' : '', !data.materials.length ? 'item' : ''].filter(Boolean).join(' و ');
+      alert(`Before recording a purchase, add a ${missing} first.`);
       return;
     }
 
@@ -44,18 +44,18 @@
     const modal = document.createElement('div');
     modal.className = 'modal-backdrop purchase-modal';
     modal.innerHTML = `<div class="modal-card purchase-modal-card" role="dialog" aria-modal="true">
-      <div class="modal-head"><div><h3>شراء جديد</h3><span>الشراء يزيد المخزون ويحفظ سعر كل سطر تاريخيًا.</span></div><button type="button" class="modal-close" data-close-purchase>×</button></div>
+      <div class="modal-head"><div><h3>New purchase</h3><span>A purchase increases stock and keeps each line price as history.</span></div><button type="button" class="modal-close" data-close-purchase>×</button></div>
       <form id="purchaseForm" class="modal-form">
         <div class="form-grid">
-          <label>رقم الفاتورة<input id="purchaseInvoice" required maxlength="80" placeholder="مثال: PUR-001" /></label>
-          <label>المورد<select id="purchaseSupplier" required><option value="">اختر المورد</option>${supplierOptions}</select></label>
-          <label>تاريخ الشراء<input id="purchaseDate" type="date" value="${today()}" required /></label>
+          <label>Invoice number<input id="purchaseInvoice" required maxlength="80" placeholder="e.g. PUR-001" /></label>
+          <label>Supplier<select id="purchaseSupplier" required><option value="">Select supplier</option>${supplierOptions}</select></label>
+          <label>Purchase date<input id="purchaseDate" type="date" value="${today()}" required /></label>
         </div>
-        <div class="panel-subhead"><div><h4>بنود الشراء</h4><span>يمكن أن تحتوي الفاتورة على أكثر من خامة.</span></div><button type="button" class="button secondary" id="addPurchaseLine">＋ إضافة بند</button></div>
+        <div class="panel-subhead"><div><h4>Purchase lines</h4><span>One invoice can hold more than one material.</span></div><button type="button" class="button secondary" id="addPurchaseLine">＋ Add line</button></div>
         <div id="purchaseLines">${lineTemplate(data.materials, 0)}</div>
-        <label>ملاحظات<textarea id="purchaseNotes" rows="2" placeholder="اختياري"></textarea></label>
+        <label>Notes<textarea id="purchaseNotes" rows="2" placeholder="Optional"></textarea></label>
         <div id="purchaseStatus" class="modal-status"></div>
-        <div class="modal-actions"><button type="button" class="button secondary" data-close-purchase>إلغاء</button><button type="submit" class="button" id="purchaseSubmit">تسجيل الشراء</button></div>
+        <div class="modal-actions"><button type="button" class="button secondary" data-close-purchase>Cancel</button><button type="submit" class="button" id="purchaseSubmit">Record purchase</button></div>
       </form>
     </div>`;
     document.body.appendChild(modal);
@@ -74,7 +74,7 @@
       event.preventDefault();
       const submit = modal.querySelector('#purchaseSubmit');
       const status = modal.querySelector('#purchaseStatus');
-      submit.disabled = true; status.className = 'modal-status'; status.textContent = 'جارٍ تسجيل الشراء…';
+      submit.disabled = true; status.className = 'modal-status'; status.textContent = 'Recording the purchase…';
       try {
         const rows = [...lines.querySelectorAll('[data-purchase-line]')];
         const pLines = rows.map((row) => ({
@@ -83,7 +83,7 @@
           quantity: Number(row.querySelector('[data-purchase-qty]').value),
           unit_price: Number(row.querySelector('[data-purchase-price]').value),
         }));
-        if (pLines.some((x) => !x.material_id || !Number.isFinite(x.quantity) || x.quantity <= 0 || !Number.isFinite(x.unit_price) || x.unit_price < 0)) throw new Error('راجع الصنف والكمية وسعر الوحدة في كل بند.');
+        if (pLines.some((x) => !x.material_id || !Number.isFinite(x.quantity) || x.quantity <= 0 || !Number.isFinite(x.unit_price) || x.unit_price < 0)) throw new Error('Check the item, quantity and unit price on every line.');
         const { error } = await client.rpc('post_purchase', {
           p_invoice_number: modal.querySelector('#purchaseInvoice').value.trim(),
           p_supplier_id: modal.querySelector('#purchaseSupplier').value,
@@ -92,10 +92,10 @@
           p_notes: modal.querySelector('#purchaseNotes').value.trim() || null,
         });
         if (error) throw error;
-        status.className = 'modal-status success'; status.textContent = 'تم تسجيل الشراء وزيادة المخزون بنجاح.';
+        status.className = 'modal-status success'; status.textContent = 'Purchase recorded and stock increased.';
         setTimeout(() => { close(); renderRoute(true); }, 500);
       } catch (e) {
-        status.className = 'modal-status error'; status.textContent = `تعذر تسجيل الشراء: ${e.message}`; submit.disabled = false;
+        status.className = 'modal-status error'; status.textContent = `Could not record the purchase: ${e.message}`; submit.disabled = false;
       }
     };
   }
@@ -104,7 +104,7 @@
     document.documentElement.dataset.purchaseClickDelegation = '1';
     document.addEventListener('click', (event) => {
       const button = event.target.closest?.('.hero .button');
-      if (!button || !button.textContent.includes('شراء جديد')) return;
+      if (!button || !button.textContent.includes('New purchase')) return;
       event.preventDefault();
       openPurchaseModal();
     });
@@ -116,15 +116,15 @@
       fetchOne('suppliers', 'id,name'),
       fetchOne('v_purchase_totals', 'purchase_invoice_id,total_amount'),
     ]);
-    const rows = purchases.map((p) => `<tr><td>${escapeHtml(p.invoice_number)}</td><td>${escapeHtml(suppliers.find((s)=>s.id===p.supplier_id)?.name || '—')}</td><td>${escapeHtml(p.purchase_date)}</td><td>${money(totals.find((t)=>t.purchase_invoice_id===p.id)?.total_amount)}</td><td><button class="table-button" type="button" data-purchase-details="${p.id}">التفاصيل</button></td></tr>`);
-    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>المشتريات</h2><p>الشراء يزيد المخزون ويسجل حركة المورد — ليس مصروف تشغيل.</p></div><div class="hero-actions"><button class="button secondary" type="button" id="openNewMaterialPurchases">＋ خامة جديدة</button><button class="button" type="button">＋ شراء جديد</button></div></div><div class="panel purchase-note"><b>قاعدة تشغيلية:</b> الشراء يدخل المخزون ويحفظ سعره التاريخي لكل سطر شراء.</div><div class="panel">${table(['رقم الفاتورة','المورد','التاريخ','الإجمالي','الإجراء'], rows, 'لا توجد فواتير شراء حتى الآن.')}</div>`;
+    const rows = purchases.map((p) => `<tr><td>${escapeHtml(p.invoice_number)}</td><td>${escapeHtml(suppliers.find((s)=>s.id===p.supplier_id)?.name || '—')}</td><td>${escapeHtml(p.purchase_date)}</td><td>${money(totals.find((t)=>t.purchase_invoice_id===p.id)?.total_amount)}</td><td><button class="table-button" type="button" data-purchase-details="${p.id}">Details</button></td></tr>`);
+    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>Purchases</h2><p>A purchase increases stock and posts to the supplier — it is not an operating expense.</p></div><div class="hero-actions"><button class="button secondary" type="button" id="openNewMaterialPurchases">＋ New material</button><button class="button" type="button">＋ New purchase</button></div></div><div class="panel purchase-note"><b>How it works:</b> a purchase enters stock and keeps its historical price per line.</div><div class="panel">${table(['Invoice no.','Supplier','Date','Total','Action'], rows, 'No purchase invoices yet.')}</div>`;
   }
   document.addEventListener('click', (event) => {
     const button = event.target.closest?.('#openNewMaterialPurchases');
     if (!button) return;
     event.preventDefault();
     if (typeof window.masna3iOpenMaterialForm === 'function') window.masna3iOpenMaterialForm();
-    else alert('تعذر فتح نموذج الخامة. حدّث الصفحة وحاول تاني.');
+    else alert('Could not open the material form. Refresh and try again.');
   }, true);
 
   window.purchasesView = purchasesView;

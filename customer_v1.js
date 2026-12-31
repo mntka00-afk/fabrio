@@ -14,14 +14,14 @@
     const { data: sessionData, error: sessionError } = await c.auth.getSession();
     if (sessionError) throw sessionError;
     const user = sessionData?.session?.user;
-    if (!user) throw new Error('انتهت الجلسة، سجل الدخول مرة أخرى.');
+    if (!user) throw new Error('Session expired — sign in again.');
     const { data, error } = await c.from('factory_memberships')
       .select('factory_id')
       .eq('user_id', user.id)
       .eq('active', true)
       .limit(1);
     if (error) throw error;
-    if (!data?.[0]?.factory_id) throw new Error('لا يوجد مصنع مرتبط بالحساب.');
+    if (!data?.[0]?.factory_id) throw new Error('No factory is linked to this account.');
     return data[0].factory_id;
   }
 
@@ -31,19 +31,19 @@
     el.id = 'customerCreateModal';
     el.className = 'modal-backdrop';
     el.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="customerCreateTitle">
-      <div class="modal-head"><div><span class="eyebrow">بيانات العملاء</span><h3 id="customerCreateTitle">إضافة عميل</h3></div><button type="button" class="modal-close" data-close-customer>×</button></div>
+      <div class="modal-head"><div><span class="eyebrow">Customer data</span><h3 id="customerCreateTitle">Add customer</h3></div><button type="button" class="modal-close" data-close-customer>×</button></div>
       <form id="customerCreateForm" class="modal-form">
         <div class="form-grid">
-          <label>كود العميل*<input name="code" required maxlength="80" placeholder="C-001" /></label>
-          <label>اسم العميل*<input name="name" required maxlength="160" placeholder="اسم العميل" /></label>
+          <label>Customer code*<input name="code" required maxlength="80" placeholder="C-001" /></label>
+          <label>Customer name*<input name="name" required maxlength="160" placeholder="Customer name" /></label>
         </div>
         <div class="form-grid">
-          <label>الهاتف<input name="phone" maxlength="50" placeholder="01xxxxxxxxx" /></label>
-          <label>العنوان<input name="address" maxlength="240" placeholder="العنوان" /></label>
+          <label>Phone<input name="phone" maxlength="50" placeholder="+1 555 0100" /></label>
+          <label>Address<input name="address" maxlength="240" placeholder="Address" /></label>
         </div>
-        <label>ملاحظات<textarea name="notes" rows="3" placeholder="ملاحظات اختيارية"></textarea></label>
+        <label>Notes<textarea name="notes" rows="3" placeholder="Optional notes"></textarea></label>
         <div id="customerCreateStatus" class="modal-status"></div>
-        <div class="modal-actions"><button type="button" class="button secondary" data-close-customer>إلغاء</button><button type="submit" class="button">حفظ العميل</button></div>
+        <div class="modal-actions"><button type="button" class="button secondary" data-close-customer>Cancel</button><button type="submit" class="button">Save customer</button></div>
       </form>
     </div>`;
     document.body.appendChild(el);
@@ -58,10 +58,10 @@
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
       status.className = 'modal-status info';
-      status.textContent = 'جارٍ حفظ العميل…';
+      status.textContent = 'Saving the customer…';
       try {
         const c = getClient();
-        if (!c) throw new Error('جلسة النظام غير جاهزة.');
+        if (!c) throw new Error('System session is not ready.');
         const fid = await factoryId(c);
         const fd = new FormData(form);
         const payload = {
@@ -75,11 +75,11 @@
         const { error } = await c.from('customers').insert(payload);
         if (error) throw error;
         status.className = 'modal-status success';
-        status.textContent = 'تم حفظ العميل بنجاح.';
+        status.textContent = 'Customer saved.';
         setTimeout(() => { close(); location.hash = 'accounts'; clearReadCache(); renderRoute(true); }, 400);
       } catch (err) {
         status.className = 'modal-status error';
-        status.textContent = `تعذر حفظ العميل: ${err.message}`;
+        status.textContent = `Could not save the customer: ${err.message}`;
         submit.disabled = false;
       }
     });
@@ -111,13 +111,13 @@
         <td>${money(due)}</td>
         <td>${money(credit)}</td>
         <td>
-          <button class="table-button" data-basic-edit="customer" data-edit-id="${escapeHtml(c.id)}">تعديل</button>
-          <button class="table-button" data-account-statement="${escapeHtml(c.id)}" data-account-type="customer">فتح الحساب</button>
-          ${due > 0 ? `<button class="table-button" data-collect-customer="${escapeHtml(c.id)}">تحصيل</button>` : ''}
+          <button class="table-button" data-basic-edit="customer" data-edit-id="${escapeHtml(c.id)}">Edit</button>
+          <button class="table-button" data-account-statement="${escapeHtml(c.id)}" data-account-type="customer">Open account</button>
+          ${due > 0 ? `<button class="table-button" data-collect-customer="${escapeHtml(c.id)}">Collect</button>` : ''}
         </td>
       </tr>`;
     });
-    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>العملاء</h2><p>حساب كل عميل يجمع فواتيره وتحصيلاته في مكان واحد.</p></div><button class="button" data-add-customer>＋ إضافة عميل</button></div><div class="panel">${table(['الكود','اسم العميل','الهاتف','المطلوب','لصالح العميل','الحساب'], rows, 'لا يوجد عملاء مسجلون حتى الآن.')}</div>`;
+    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>Customers</h2><p>Each customer account brings invoices and payments together.</p></div><button class="button" data-add-customer>＋ Add customer</button></div><div class="panel">${table(['Code','Customer','Phone','Due','In credit','Account'], rows, 'No customers yet.')}</div>`;
     bindInnerNav();
   }
   window.customersView = customersView;

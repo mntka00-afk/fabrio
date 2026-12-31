@@ -23,32 +23,32 @@
   function lineTemplate(rows, index) {
     const options = rows.map((m) => `<option value="${m.model_id}" data-price="${m.selling_price ?? ''}">${esc(m.model_code)} — ${esc(m.model_name)} (READY: ${m.ready_pieces})</option>`).join('');
     return `<div class="purchase-line sale-line" data-sale-line="${index}">
-      <label>الموديل<select data-sale-model required><option value="">اختر الموديل من READY</option>${options}</select></label>
-      <label>الكمية<input data-sale-qty type="number" min="1" step="1" required placeholder="مثال: 2" /></label>
-      <label>سعر البيع للقطعة<input data-sale-price type="number" min="0" step="0.01" required /></label>
-      <button type="button" class="button secondary" data-remove-sale-line ${index === 0 ? 'disabled' : ''}>حذف</button>
+      <label>Style<select data-sale-model required><option value="">Select a style from READY</option>${options}</select></label>
+      <label>Quantity<input data-sale-qty type="number" min="1" step="1" required placeholder="e.g. 2" /></label>
+      <label>Selling price per piece<input data-sale-price type="number" min="0" step="0.01" required /></label>
+      <button type="button" class="button secondary" data-remove-sale-line ${index === 0 ? 'disabled' : ''}>Remove</button>
     </div>`;
   }
 
   async function openSaleModal(mode = 'normal') {
     const clearance = mode === 'clearance';
-    const title = clearance ? 'بيع تصفية' : 'بيع جديد';
+    const title = clearance ? 'Clearance sale' : 'New sale';
     const description = clearance
-      ? 'بيع تصفية من READY فقط، مع حفظ سعر البيع الفعلي وقت العملية.'
-      : 'البيع من READY فقط، والبيع الجزئي ومتعدد الموديلات مسموح.';
-    const submitLabel = clearance ? 'تسجيل بيع التصفية' : 'تسجيل البيع';
+      ? 'Clearance sale from READY only, at the actual selling price used.'
+      : 'Sold from READY only. Partial and multi-style sales are allowed.';
+    const submitLabel = clearance ? 'Record clearance sale' : 'Record sale';
     const rpcName = clearance ? 'post_clearance_sale_and_invoice_v2' : 'post_sale_and_invoice_v2';
 
     let ready;
-    try { ready = await loadReadyModels(); } catch (e) { alert(`تعذر تحميل READY: ${e.message}`); return; }
+    try { ready = await loadReadyModels(); } catch (e) { alert(`Could not load READY: ${e.message}`); return; }
     if (!ready.length) {
-      alert('لا توجد قطع READY متاحة للبيع حاليًا.');
+      alert('No READY pieces available to sell.');
       return;
     }
 
     document.querySelector('.modal-backdrop.sale-modal')?.remove();
     const { data: customers, error: customersError } = await client.from('customers').select('id,code,name').eq('active', true).order('name');
-    if (customersError) { alert(`تعذر تحميل العملاء: ${customersError.message}`); return; }
+    if (customersError) { alert(`Could not load customers: ${customersError.message}`); return; }
     const optionsCustomers = (customers || []).map((c) => `<option value="${c.id}">${esc(c.code)} — ${esc(c.name)}</option>`).join('');
     const modal = document.createElement('div');
     modal.className = 'modal-backdrop sale-modal';
@@ -56,36 +56,36 @@
       <div class="modal-head"><div><h3>${title}</h3><span>${description}</span></div><button type="button" class="modal-close" data-close-sale>×</button></div>
       <form id="saleForm" class="modal-form">
         <div class="form-grid">
-          <label>رقم الفاتورة<input id="saleInvoice" required maxlength="80" placeholder="مثال: INV-001" /></label>
-          <label>تاريخ البيع<input id="saleDate" type="date" value="${today()}" required /></label>
+          <label>Invoice number<input id="saleInvoice" required maxlength="80" placeholder="e.g. INV-001" /></label>
+          <label>Sale date<input id="saleDate" type="date" value="${today()}" required /></label>
         </div>
         <div class="form-grid">
-    <label>نوع العميل
+    <label>Customer type
       <select id="saleCustomerType">
-        <option value="registered">عميل مسجل</option>
-        <option value="external">عميل خارجي</option>
+        <option value="registered">Registered customer</option>
+        <option value="external">Walk-in customer</option>
       </select>
     </label>
     <div id="registeredCustomerWrap" style="display:flex;gap:10px;align-items:end">
-      <label style="flex:1">العميل
-        <select id="saleCustomer"><option value="">بدون عميل محدد</option>${optionsCustomers}</select>
+      <label style="flex:1">Customer
+        <select id="saleCustomer"><option value="">No specific customer</option>${optionsCustomers}</select>
       </label>
-      <button type="button" class="button secondary" id="addCustomerFromSale">＋ إضافة عميل</button>
+      <button type="button" class="button secondary" id="addCustomerFromSale">＋ Add customer</button>
     </div>
-    <label id="externalCustomerWrap" style="display:none">اسم العميل الخارجي
-      <input id="externalCustomerName" maxlength="160" placeholder="اكتب اسم العميل على الفاتورة" />
-      <small class="field-help">لن يتم إنشاء حساب عميل تلقائيًا.</small>
+    <label id="externalCustomerWrap" style="display:none">Walk-in customer name
+      <input id="externalCustomerName" maxlength="160" placeholder="Name printed on the invoice" />
+      <small class="field-help">No customer account is created.</small>
     </label>
   </div>
-        <div class="panel-subhead"><div><h4>بنود البيع</h4><span>كل بند يُخصم من READY عند التسجيل.</span></div><button type="button" class="button secondary" id="addSaleLine">＋ إضافة موديل</button></div>
+        <div class="panel-subhead"><div><h4>Sale lines</h4><span>Every line is deducted from READY when saved.</span></div><button type="button" class="button secondary" id="addSaleLine">＋ Add style</button></div>
         <div id="saleLines">${lineTemplate(ready, 0)}</div>
-        ${clearance ? `<label>الإجمالي المتفق عليه (اختياري)
-          <input id="saleAgreedTotal" type="number" min="0" step="0.01" placeholder="مثال: 2000 — لو سيبته فاضي كل بند بسعره" />
-          <small class="field-help">لو كتبت إجمالي، البرنامج يوزعه على البنود بنسبة التكلفة الأصلية لكل بند، والبند الأخير يظبط الكسر.</small>
+        ${clearance ? `<label>Agreed total (optional)
+          <input id="saleAgreedTotal" type="number" min="0" step="0.01" placeholder="e.g. 2000 — leave empty to use each line price" />
+          <small class="field-help">If you enter a total, it is allocated across lines by original cost; the last line absorbs the rounding.</small>
         </label>` : ''}
-        <label>ملاحظات<textarea id="saleNotes" rows="2" placeholder="اختياري"></textarea></label>
+        <label>Notes<textarea id="saleNotes" rows="2" placeholder="Optional"></textarea></label>
         <div id="saleStatus" class="modal-status"></div>
-        <div class="modal-actions"><button type="button" class="button secondary" data-close-sale>إلغاء</button><button type="submit" class="button" id="saleSubmit">${submitLabel}</button></div>
+        <div class="modal-actions"><button type="button" class="button secondary" data-close-sale>Cancel</button><button type="submit" class="button" id="saleSubmit">${submitLabel}</button></div>
       </form>
     </div>`;
     document.body.appendChild(modal);
@@ -133,7 +133,7 @@
       const status = modal.querySelector('#saleStatus');
       submit.disabled = true;
       status.className = 'modal-status info';
-      status.textContent = 'جارٍ تسجيل البيع وإصدار الفاتورة…';
+      status.textContent = 'Recording the sale and issuing the invoice…';
 
       try {
         const rows = [...lines.querySelectorAll('[data-sale-line]')];
@@ -143,18 +143,18 @@
           unit_price: Number(row.querySelector('[data-sale-price]').value),
         }));
         if (pItems.some((x) => !x.model_id || !Number.isInteger(x.quantity) || x.quantity <= 0 || !Number.isFinite(x.unit_price) || x.unit_price < 0)) {
-          throw new Error('راجع الموديل والكمية وسعر البيع في كل بند.');
+          throw new Error('Check the style, quantity and price on every line.');
         }
         const external = customerType.value === 'external';
         const externalName = modal.querySelector('#externalCustomerName').value.trim();
-        if (external && !externalName) throw new Error('اكتب اسم العميل الخارجي.');
+        if (external && !externalName) throw new Error('Enter the walk-in customer name.');
         const registeredCustomerId = external ? null : (modal.querySelector('#saleCustomer').value || null);
 
         const agreedField = modal.querySelector('#saleAgreedTotal');
         const agreedRaw = agreedField ? agreedField.value.trim() : '';
         const agreedTotal = agreedRaw === '' ? null : Number(agreedRaw);
         if (agreedTotal !== null && (!Number.isFinite(agreedTotal) || agreedTotal < 0)) {
-          throw new Error('الإجمالي المتفق عليه لازم يكون رقم صفر أو أكبر.');
+          throw new Error('Agreed total must be zero or more.');
         }
         const useAgreed = clearance && agreedTotal !== null;
         const { data, error } = await client.rpc(useAgreed ? 'post_clearance_sale_and_invoice_v3' : rpcName, {
@@ -169,12 +169,12 @@
         if (error) throw error;
         status.className = 'modal-status success';
         status.textContent = useAgreed
-          ? `تم تسجيل بيع التصفية بإجمالي متفق عليه ${agreedTotal} ج، موزع على البنود. رقم العملية: ${data?.invoice_id || 'تم الإنشاء'}`
-          : `تم ${clearance ? 'تسجيل بيع التصفية' : 'تسجيل البيع'} وإصدار الفاتورة بنجاح. رقم العملية: ${data?.invoice_id || 'تم الإنشاء'}`;
+          ? `Clearance sale recorded at an agreed total of $${agreedTotal}, allocated across lines. Reference: ${data?.invoice_id || 'created'}`
+          : `${clearance ? 'Clearance sale' : 'Sale'} recorded and the invoice issued. Reference: ${data?.invoice_id || 'created'}`;
         setTimeout(() => { close(); location.hash = 'sales'; clearReadCache(); renderRoute(true); }, 700);
       } catch (e) {
         status.className = 'modal-status error';
-        status.textContent = `تعذر تسجيل البيع: ${e.message}`;
+        status.textContent = `Could not record the sale: ${e.message}`;
         submit.disabled = false;
       }
     };
@@ -191,8 +191,8 @@
   async function salesView() {
     const invoices = await fetchOne('v_invoice_totals', 'invoice_id,invoice_number,invoice_date,customer_id,invoice_total');
     const customers = await fetchOne('customers', 'id,name');
-    const tr = invoices.map((r) => `<tr><td>${escapeHtml(r.invoice_number)}</td><td>${escapeHtml(customers.find((c)=>c.id===r.customer_id)?.name || '—')}</td><td>${escapeHtml(r.invoice_date)}</td><td>${money(r.invoice_total)}</td><td><button class="table-button" data-invoice="${r.invoice_id}">الفاتورة</button></td></tr>`);
-    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>المبيعات</h2><p>البيع من READY فقط — البيع الجزئي ومتعدد الموديلات.</p></div><div class="button-row"><button class="button" data-sale-kind="normal">＋ بيع جديد</button><button class="button secondary" data-sale-kind="clearance">＋ بيع تصفية</button></div></div><div class="panel purchase-note"><b>قاعدة تشغيلية:</b> الفاتورة تُنشأ مع البيع، ويمكن أن تحتوي على أكثر من موديل.</div><div class="panel">${table(['الفاتورة','العميل','التاريخ','الإجمالي',''], tr, 'لا توجد مبيعات حتى الآن.')}</div>`;
+    const tr = invoices.map((r) => `<tr><td>${escapeHtml(r.invoice_number)}</td><td>${escapeHtml(customers.find((c)=>c.id===r.customer_id)?.name || '—')}</td><td>${escapeHtml(r.invoice_date)}</td><td>${money(r.invoice_total)}</td><td><button class="table-button" data-invoice="${r.invoice_id}">Invoice</button></td></tr>`);
+    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>Sales</h2><p>Sold from READY only — partial and multi-style sales.</p></div><div class="button-row"><button class="button" data-sale-kind="normal">＋ New sale</button><button class="button secondary" data-sale-kind="clearance">＋ Clearance sale</button></div></div><div class="panel purchase-note"><b>How it works:</b> the invoice is created with the sale and can hold more than one style.</div><div class="panel">${table(['Invoice','Customer','Date','Total',''], tr, 'No sales yet.')}</div>`;
     document.querySelectorAll('[data-invoice]').forEach((b)=>b.addEventListener('click',()=>{ location.hash='invoices'; state.invoiceId=b.dataset.invoice; renderRoute(); }));
   }
   window.salesView = salesView;
