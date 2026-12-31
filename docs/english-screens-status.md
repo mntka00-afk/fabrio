@@ -1,0 +1,32 @@
+# English edition — screen translation status
+
+Measured by scanning rendered text on the live site (every leaf element inside `.view`, plus
+input/select placeholders) for Arabic characters. Not a code grep: only what a user can see counts.
+
+## Nav screens (18) — measured
+
+| Screen | Arabic strings before | after |
+| --- | --- | --- |
+| Expenses | 41 | 0 |
+| Opening Balances | 30 | 0 |
+| Supplier Payments | 26 | 0 |
+| Suppliers | 10 | 0 |
+| Finished Goods (READY) | 11 | 0 |
+| Factory Settings | 1 | 0 |
+| Dashboard, Styles, Cutting, In Progress, Inventory, Purchases, Sales, Invoices, Collections, Accounts, Customers, Reports | 0 | 0 |
+
+Data-layer strings that looked like UI text but come from the database were fixed in `fabrio-en`
+data: `expense_categories.name` is now Rent / Electricity / Salaries / Maintenance /
+Transport and shipping / Miscellaneous expenses.
+
+## Still to measure (sub-screens, not reachable from the sidebar)
+
+Returns, discounts and reversals, printing, customer statements, invoice edit, ready transfer,
+style cost, purchase prerequisites. Their copy lives in:
+`reports_v1.js`, `customer_accounts_v1.js`, `returns_v1.js`, `edit_basic_v1.js`, `reversal_v1.js`,
+`supplier_returns_v1.js`, `printing_v1.js`, `discount_return_v1.js`, `purchase_prereq_v1.js`,
+`purchase_details_fix_v1.js`, `invoice_edit_v1.js`, `ready_transfer_v1.js`, `model_cost_v1.js`.
+
+Method for the next pass: open each sub-screen with the demo account, run the same DOM scan, then
+translate the strings found and re-scan. Cache-bust the edited files with `?v=` in `index.html`;
+GitHub Pages holds a stale copy for about a minute.
