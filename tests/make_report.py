@@ -4,11 +4,11 @@ import json, datetime, html, subprocess, os
 
 data = json.load(open('/workspace/qa/last-run.json'))
 items = list(data['items'])
-try:
-    mx = json.load(open('/workspace/qa/roles-matrix.json'))
-    items += mx['items']
-except Exception:
-    pass
+for extra in ('/workspace/qa/roles-matrix.json', '/workspace/qa/ops-deep.json'):
+    try:
+        items += json.load(open(extra))['items']
+    except Exception:
+        pass
 s = {'pass': sum(1 for i in items if i['status'] == 'pass'),
      'fail': sum(1 for i in items if i['status'] == 'fail'),
      'total': len(items)}
@@ -70,6 +70,8 @@ not_tested = [
  ('وصول إيميل «نسيت كلمة المرور»', 'محتاج صندوق بريد حقيقي + إعداد SMTP (لسه مش متظبط).'),
  ('الصلاحيات على مستوى الشاشات (مين يشوف إيه)', 'اتفحص على مستوى قاعدة البيانات، مش على مستوى إخفاء الأزرار في الواجهة.'),
  ('الفاتورة الإلكترونية (ZATCA / ETA)', 'غير موجودة أصلًا في النظام — مش عيب في التشغيل، بس لازم تتقال قبل التسويق في الخليج.'),
+ ('مرتجع العميل', 'اتشال من البرنامج بقرار المالك (ديسمبر ٢٠٢٥). الفحص بيتأكد إنه فاضل مقفول ومحدش يقدر يستدعيه.'),
+ ('مرتجع المورد (شاشة مستقلة)', 'الشاشة موجودة كملف بس مش متحمّلة في البرنامج، والصلاحية مسحوبة. المرتجع للمورد بيتم حاليًا من شاشة المشتريات (مستند خصم/مرتجع) وهو اللي متفحص.'),
 ]
 
 html_doc = f'''<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><style>

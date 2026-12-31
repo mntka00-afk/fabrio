@@ -8,7 +8,7 @@ import json, sys, os
 sys.path.insert(0, '/workspace/qa')
 import lib as L
 
-PATTERNS = ('فحص آلي — %', 'مصفوفة صلاحيات — %')
+PATTERNS = ('فحص آلي — %', 'مصفوفة صلاحيات — %', 'عمليات عميقة — %', 'عمليات عميقة ب — %')
 
 def load(path):
     try:
@@ -25,11 +25,12 @@ def failures(path):
 def main(dry_run=False):
     e2e = failures('/workspace/qa/last-run.json')
     mtx = failures('/workspace/qa/roles-matrix.json')
-    if e2e is None and mtx is None:
+    dp = failures('/workspace/qa/ops-deep.json')
+    if e2e is None and mtx is None and dp is None:
         print('مفيش نتائج فحص — مش هنمسح حاجة')
         return 1
-    if (e2e or 0) > 0 or (mtx or 0) > 0:
-        print(f'الفحص فيه فشل (e2e={e2e}, matrix={mtx}) — المصانع هتتساب للمراجعة')
+    if (e2e or 0) > 0 or (mtx or 0) > 0 or (dp or 0) > 0:
+        print(f'الفحص فيه فشل (e2e={e2e}, matrix={mtx}, deep={dp}) — المصانع هتتساب للمراجعة')
         return 0
 
     code, rows = L.admin('/rest/v1/factories?select=id,name,created_at')
@@ -72,7 +73,7 @@ def main(dry_run=False):
 
     # مستخدمي الفحص
     users = json.loads(L.admin('/auth/v1/admin/users?per_page=500')[1]).get('users', [])
-    qa_users = [u for u in users if u['email'].startswith(('qa.', 'rm.')) and '@masna3i.local' in u['email']]
+    qa_users = [u for u in users if u['email'].startswith(('qa.', 'rm.', 'od.')) and '@masna3i.local' in u['email']]
     gone = 0
     for u in qa_users:
         c, _ = L.admin(f'/auth/v1/admin/users/{u["id"]}', 'DELETE')
