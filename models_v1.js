@@ -31,8 +31,8 @@
         <td>${qty(w)}</td>
         <td>${qty(r)}</td>
         <td>${c ? money(c.current_cost_per_piece) : '—'}</td>
-        <td>${c ? 'آخر قصة مكتملة' : 'لم تُقص بعد'}</td>
-        <td><button class="table-button" data-model="${m.id}">التفاصيل</button> <button class="table-button" data-basic-edit="model" data-edit-id="${m.id}">تعديل</button></td>
+        <td>${c ? 'last run' : 'not cut yet'}</td>
+        <td><button class="table-button" data-model="${m.id}">Details</button> <button class="table-button" data-basic-edit="model" data-edit-id="${m.id}">Edit</button></td>
       </tr>`;
     };
   
@@ -54,7 +54,7 @@
       if (!body) return;
       body.innerHTML = filtered.length
         ? filtered.map(rowForModel).join('')
-        : `<tr><td colspan="7"><div class="empty-state compact"><b>لا توجد نتائج مطابقة</b><span>غيّر كلمة البحث أو حالة العرض.</span></div></td></tr>`;
+        : `<tr><td colspan="7"><div class="empty-state compact"><b>No matches</b><span>Change the search or the filter.</span></div></td></tr>`;
   
       viewNode.querySelectorAll('[data-model-filter]').forEach((button) => {
         const active = button.dataset.modelFilter === filterState.filter;
@@ -64,19 +64,19 @@
     };
   
     viewNode.innerHTML = `
-      <div class="hero"><div><h2>الموديلات</h2><p>تعريف ومتابعة تكلفة وإنتاج كل موديل.</p></div><button class="button">＋ إضافة موديل</button></div>
+      <div class="hero"><div><h2>Styles</h2><p>Define each style and track its cost and output.</p></div><button class="button">＋ Add style</button></div>
       <div class="toolbar">
-        <input id="modelSearch" aria-label="البحث في الموديلات" placeholder="⌕ ابحث باسم الموديل أو الكود" autocomplete="off" />
-        <div class="filter-chips" role="group" aria-label="تصفية الموديلات">
-          <button type="button" class="chip active" data-model-filter="all" aria-pressed="true">الكل</button>
-          <button type="button" class="chip" data-model-filter="wip" aria-pressed="false">قيد الإنتاج</button>
-          <button type="button" class="chip" data-model-filter="ready" aria-pressed="false">جاهز</button>
+        <input id="modelSearch" aria-label="Search styles" placeholder="⌕ Search by style name or code" autocomplete="off" />
+        <div class="filter-chips" role="group" aria-label="Filter styles">
+          <button type="button" class="chip active" data-model-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-model-filter="wip" aria-pressed="false">In production</button>
+          <button type="button" class="chip" data-model-filter="ready" aria-pressed="false">Ready</button>
         </div>
       </div>
       <div class="panel">
         <div class="table-wrap">
           <table>
-            <thead><tr><th>الكود</th><th>الموديل</th><th>WIP</th><th>READY</th><th>تكلفة القطعة الحالية</th><th>المصدر</th><th>الإجراء</th></tr></thead>
+            <thead><tr><th>Code</th><th>Style</th><th>WIP</th><th>READY</th><th>Current unit cost</th><th>Source</th><th>Action</th></tr></thead>
             <tbody id="modelsTableBody"></tbody>
           </table>
         </div>
@@ -105,11 +105,11 @@
   }
   async function createModel(payload) {
     const c = client();
-    if (!c) throw new Error('جلسة النظام غير جاهزة.');
+    if (!c) throw new Error('System session is not ready.');
     const { data: sessionData, error: sessionError } = await c.auth.getSession();
     if (sessionError) throw sessionError;
     const user = sessionData?.session?.user;
-    if (!user) throw new Error('انتهت الجلسة، سجل الدخول مرة أخرى.');
+    if (!user) throw new Error('Session expired — sign in again.');
 
     const { data: memberships, error: memberError } = await c
       .from('factory_memberships')
@@ -120,7 +120,7 @@
     if (memberError) throw memberError;
 
     const factoryId = memberships?.[0]?.factory_id;
-    if (!factoryId) throw new Error('لا يوجد مصنع مرتبط بالحساب.');
+    if (!factoryId) throw new Error('No factory is linked to this account.');
 
     const { data, error } = await c.from('models').insert({
       factory_id: factoryId,
@@ -154,14 +154,14 @@
     el.id = 'modelCreateModal';
     el.className = 'modal-backdrop';
     el.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modelCreateTitle">
-      <div class="modal-head"><div><span class="eyebrow">بيانات أساسية</span><h3 id="modelCreateTitle">إضافة موديل</h3></div><button type="button" class="modal-close" data-close-model>×</button></div>
+      <div class="modal-head"><div><span class="eyebrow">Master data</span><h3 id="modelCreateTitle">Add style</h3></div><button type="button" class="modal-close" data-close-model>×</button></div>
       <form id="modelCreateForm" class="modal-form">
-        <div class="form-grid"><label>كود الموديل*<input name="code" required maxlength="80" placeholder="A-104" /></label><label>اسم الموديل*<input name="name" required maxlength="160" placeholder="اسم الموديل" /></label></div>
-        <div class="form-grid"><label>سعر البيع للقطعة<input name="selling_price" type="number" min="0" step="0.01" placeholder="0" /></label><label>المقاسات<input name="sizes" placeholder="S, M, L, XL" /></label></div>
-        <label>الألوان<input name="colors" placeholder="أسود, أبيض" /></label>
-        <label>ملاحظات<textarea name="notes" rows="3" placeholder="ملاحظات اختيارية"></textarea></label>
+        <div class="form-grid"><label>Style code*<input name="code" required maxlength="80" placeholder="A-104" /></label><label>Style name*<input name="name" required maxlength="160" placeholder="Style name" /></label></div>
+        <div class="form-grid"><label>Selling price per piece<input name="selling_price" type="number" min="0" step="0.01" placeholder="0" /></label><label>Sizes<input name="sizes" placeholder="S, M, L, XL" /></label></div>
+        <label>Colors<input name="colors" placeholder="Black, White" /></label>
+        <label>Notes<textarea name="notes" rows="3" placeholder="Optional notes"></textarea></label>
         <div id="modelCreateStatus" class="modal-status"></div>
-        <div class="modal-actions"><button type="button" class="button secondary" data-close-model>إلغاء</button><button type="submit" class="button">حفظ الموديل</button></div>
+        <div class="modal-actions"><button type="button" class="button secondary" data-close-model>Cancel</button><button type="submit" class="button">Save style</button></div>
       </form>
     </div>`;
 
@@ -176,7 +176,7 @@
       const status = el.querySelector('#modelCreateStatus');
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
-      status.textContent = 'جارٍ حفظ الموديل…';
+      status.textContent = 'Saving the style…';
       status.className = 'modal-status info';
 
       try {
@@ -190,7 +190,7 @@
           colors: split('colors'),
           notes: String(fd.get('notes') || '').trim(),
         });
-        status.textContent = 'تم حفظ الموديل بنجاح.';
+        status.textContent = 'Style saved.';
         status.className = 'modal-status success';
         if (typeof onCreated === 'function') {
           setTimeout(() => { el.remove(); onCreated(created); }, 350);
@@ -202,7 +202,7 @@
           clearReadCache(); renderRoute(true);
         }, 350);
       } catch (err) {
-        status.textContent = `تعذر الحفظ: ${err.message}`;
+        status.textContent = `Could not save: ${err.message}`;
         status.className = 'modal-status error';
         submit.disabled = false;
       }
@@ -218,7 +218,7 @@
   // Event delegation keeps the action independent of render timing.
   document.addEventListener('click', (event) => {
     const addButton = event.target.closest('.hero .button');
-    if (!addButton || !addButton.textContent.includes('إضافة موديل')) return;
+    if (!addButton || !addButton.textContent.includes('Add style')) return;
     event.preventDefault();
     const c = ensureClient();
     if (!c) return;
