@@ -192,7 +192,7 @@ cash_bal = float(acc[0]['balance']) if acc else 0
 R.add('الأرصدة', 'الخزنة = التحصيلات (٥٥٠٠)', cash_bal == 5500, '5500', f'{cash_bal}')
 invb = L.select('v_inventory_balances', f"select=current_quantity&material_id=eq.{ctx['material']}", tok['owner'])
 qty = float(invb[0]['current_quantity']) if invb else 0
-R.add('الأرصدة', 'المخزون بعد القص ١٥٠ متر', qty == 150, '150', f'{qty}')
+R.add('الأرصدة', 'المخزون بعد القصين (٥٠ + ١٠) = ١٤٠ متر', qty == 140, '140', f'{qty}')
 bal = L.select('v_customer_account_balances', f"select=amount_due,billed_sales,collected&customer_id=eq.{ctx['customer']}", tok['owner'])
 b0 = bal[0]
 expected_due = round(float(b0['billed_sales']) - float(b0['collected']), 2)
