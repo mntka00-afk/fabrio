@@ -3,13 +3,19 @@
 ## ليه الملف ده
 `FOR UPDATE` جوه دالة `SECURITY INVOKER` بيرجع «مش موجود» لأي دور مالوش صلاحية `UPDATE` على الجدول — ده كان سبب عطل المحاسب (تحصيل) والعامل (قص). القاعدة: **العيب بيتصلح بنطاق المصنع أو بقفل استشاري، مش بفتح الصلاحية.**
 
-الملف بيحصر كل دالة فيها النمط ده، وحالة كل واحدة، والفحص اللي بيغطيها في `qa/`.
+الملف بيحصر كل دالة فيها النمط ده، وحالة كل واحدة، والفحص اللي بيغطيها في `tests/`.
+
+## ⚠ متحملهمش — شاشتين متشالتين بقرار محمد
+- **مرتجع المورد** (`post_supplier_return` / `supplier_returns_v1.js`): محمد شاله بنفسه يوم **١٩ ديسمبر ٢٠٢٦**، واعتمد بدله **«خصم ومرتجع» من شاشة المشتريات** (`post_purchase_discount_return`) — وده اللي شغال ومتفحص.
+- **النقل بين الموديلات** (`post_ready_transfer` / `ready_transfer_v1.js`): محمد رفضه بنفسه يوم **٢١ ديسمبر ٢٠٢٦** ووصفه إنه **مالوش لازمة عنده**.
+
+الدالتين موجودين في الداتابيز وشغالين تقنيًا، بس الشاشات مش متحمّلة **عن قصد مش بالغلط**. لو حد ربطهم بعد كده، يبقى بيرجّع قرار اتشال. المصدر: `/memory/knowledge/decisions/masna3i-factory-decisions.md`.
 
 ## القياس
 - **22 دالة** في `public` فيها `FOR UPDATE` (استعلام على `pg_proc`، 2026-12-31).
 - **16** بتتنادى من شاشة **محمّلة فعلًا** في `index.html` (مش أي ملف موجود في الريبو).
 - **3** مقفولة بقرار المالك (مرتجع العميل — migration `20261218230000_remove_customer_returns_v1.sql`).
-- **2** شاشتها موجودة كملف بس **مش متحمّلة** في `index.html`: `post_ready_transfer`، `post_supplier_return`.
+- **2** شاشتها موجودة كملف بس **مش متحمّلة** في `index.html`، وده **بقرار محمد**: `post_ready_transfer` (٢١ ديسمبر) و`post_supplier_return` (١٩ ديسمبر).
 - **1** كود ميت مالهاش أي منادي: `post_supplier_payment`.
 
 **تصحيحين لقياس قديم:** «~19 دالة مش مربوطة بشاشة» كان غلط (بحث حرفي فات الدوال اللي بتتنادى من جدول إعدادات في `reversal_v1.js`)، و«21 مربوطة بشاشة» كان بيعتبر أي ملف JS في الريبو شاشة — وفي ملفات مش متحمّلة في `index.html` أصلًا (زي `returns_v1.js`).
@@ -33,7 +39,7 @@
 | `post_cutting` | مربوط بشاشة شغّالة | e2e(2), roles_matrix(1), ops_deep(1) |
 | `post_expense_reversal` | مربوط بشاشة شغّالة | roles_matrix(1), ops_deep(2) |
 | `post_purchase_discount_return` | مربوط بشاشة شغّالة | ops_deep(3) |
-| `post_ready_transfer` | شاشتها مش متحمّلة | roles_matrix(1) |
+| `post_ready_transfer` | **مقفولة بقرار محمد — ٢١ ديسمبر ٢٠٢٦** (مالهاش لازمة عنده) | roles_matrix(1) |
 | `post_return` | مقفول بقرار المالك | ops_deep(1) |
 | `post_return_redelivery` | مقفول بقرار المالك | ops_deep(1) |
 | `post_return_repair_to_ready` | مقفول بقرار المالك | ops_deep(1) |
@@ -45,7 +51,7 @@
 | `post_supplier_payment` | كود ميت (مفيش منادي) | **مفيش** |
 | `post_supplier_payment_account` | مربوط بشاشة شغّالة | roles_matrix(1), ops_deep(2) |
 | `post_supplier_payment_reversal` | مربوط بشاشة شغّالة | roles_matrix(1), ops_deep(2) |
-| `post_supplier_return` | شاشتها مش متحمّلة | ops_deep(3) |
+| `post_supplier_return` | **مقفولة بقرار محمد — ١٩ ديسمبر ٢٠٢٦** (اعتمد بدلها خصم ومرتجع من شاشة المشتريات) | ops_deep(3) |
 | `post_wip_to_ready` | مربوط بشاشة شغّالة | e2e(1), roles_matrix(3), ops_deep(1) |
 
 ## تفاصيل الدوال
@@ -146,7 +152,7 @@
 - يتفحص: استدعاء مرتين → أثر واحد.
 
 ### `post_ready_transfer`
-- الحالة: شاشتها مش متحمّلة
+- الحالة: **مقفولة بقرار محمد — ٢١ ديسمبر ٢٠٢٦** (رفضها بنفسه وقال إنها مالهاش لازمة عنده). متحمّلهاش.
 - التوقيع: `post_ready_transfer(p_from_model_id uuid, p_to_model_id uuid, p_pieces integer, p_document_number text, p_reason text, p_transfer_date date)` — SECURITY DEFINER
 - ملف التعريف: `supabase/migrations/20261224_roles_v1_guards.sql`
 - جداول بتلمسها مباشرة: `ready_lots`، `ready_transfers`
@@ -289,7 +295,7 @@
 - يتفحص: استدعاء مرتين → أثر واحد.
 
 ### `post_supplier_return`
-- الحالة: شاشتها مش متحمّلة
+- الحالة: **مقفولة بقرار محمد — ١٩ ديسمبر ٢٠٢٦** (شالها بنفسه، واعتمد بدلها «خصم ومرتجع» من شاشة المشتريات). متحمّلهاش.
 - التوقيع: `post_supplier_return(p_return_number text, p_supplier_id uuid, p_return_date date, p_lines jsonb, p_notes text)` — SECURITY INVOKER
 - ملف التعريف: `supabase/migrations/20260918114116_fix_supplier_return_rpc_v1.sql`
 - جداول بتلمسها مباشرة: `inventory_layers`، `inventory_movements`، `supplier_return_lines`، `supplier_returns`
@@ -314,6 +320,7 @@
 
 ## إزاي تغطي دالة جديدة
 
-1. زوّد فحص في `qa/ops_deep.py` (أثر + دور + عزل) أو `qa/roles_matrix.py` (كل دور).
-2. `bash qa/run.sh` — لازم 0 فشل. التنضيف بيشتغل لوحده بعد النجاح.
+0. **لو الشاشة مش متحمّلة، متحمّلهاش من غير قرار محمد** — فيه شاشتين متشالتين بقراره (فوق).
+1. زوّد فحص في `tests/ops_deep.py` (أثر + دور + عزل) أو `tests/roles_matrix.py` (كل دور).
+2. `bash tests/run.sh` — لازم 0 فشل. التنضيف بيشتغل لوحده بعد النجاح.
 3. لو الفحص كشف مشكلة عزل، متصلحهاش بفتح صلاحية — استخدم نطاق المصنع أو قفل استشاري.
