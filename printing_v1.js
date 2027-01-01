@@ -182,6 +182,15 @@
       + facPhones.map((ph) => '<span dir="ltr">' + esc(ph) + '</span>').join('')
       + (facAddress ? '<small>' + esc(facAddress) + '</small>' : '')
       + '</div></div>';
+    // ETA placeholders: printed only when a real value exists, so today's invoices are unchanged.
+    const taxReg = String(factory.tax_registration_number || '').trim();
+    const etaQr = factory.eta_qr_data_url || '';
+    const taxBlock = (taxReg || etaQr)
+      ? '<div class="inv-tax">'
+        + (taxReg ? '<span>Tax reg. no: <b>' + esc(taxReg) + '</b></span>' : '')
+        + (etaQr ? '<img src="' + esc(etaQr) + '" alt="ETA QR" />' : '')
+        + '</div>'
+      : '';
     const chioutBlock = '<aside class="inv-chiout">'
       + '<div class="inv-chiout-brand">'
       + (CHIOUT.mark ? '<img class="inv-chiout-mark" src="' + CHIOUT.mark + '" alt="" onerror="this.style.display=\'none\'" />' : '')
@@ -195,7 +204,7 @@
       ? '<div class="inv-wa"><img src="' + bigQr + '" alt="Factory WhatsApp" /><span>Scan the code and message us on WhatsApp</span></div>'
       : '';
     const pageFooter = '<div class="invoice-print-repeat">' + esc(facName) + ' — Sale invoice no. ' + esc(inv.invoice_number) + ' — ' + esc(inv.invoice_date) + '</div>';
-    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="ltr"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>Sale invoice</h1><p>No.: <b>' + esc(inv.invoice_number) + '</b></p><p>Date: ' + esc(inv.invoice_date) + '</p><p>Type: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
+    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="ltr"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>Sale invoice</h1><p>No.: <b>' + esc(inv.invoice_number) + '</b></p><p>Date: ' + esc(inv.invoice_date) + '</p><p>Type: ' + kind + '</p></div>' + chioutBlock + '</header>' + taxBlock + waBlock
       + '<section class="invoice-info"><div><small>Customer</small><b>' + esc(customer) + '</b></div><div><small>Total</small><b>' + money(t.gross) + '</b></div></section>'
       + '<table class="inv-lines"><thead><tr><th>#</th><th>Style</th><th>Quantity</th><th>Piece price</th><th>Total</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock

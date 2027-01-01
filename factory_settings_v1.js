@@ -46,6 +46,7 @@
         <button type="button" class="button secondary" id="clearWaQr">Clear the code image</button>
         <p class="muted">What is saved here is what prints on the invoice (A4 and 80mm).</p>
       </div>
+      ${window.ETA ? window.ETA.renderPanel() : ''}
       <div class="panel form-panel">
         <h3>Data integrity check</h3>
         <p class="muted">Read-only check. Run it before a demo or before starting real data: it looks for orphan rows — a sale line without its sale, or finished goods allocated without the lot or the line it belongs to.</p>
