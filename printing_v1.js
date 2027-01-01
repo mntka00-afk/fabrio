@@ -188,9 +188,10 @@
       + (CHIOUT.phone ? '<span dir="ltr">' + esc(CHIOUT.phone) + '</span>' : '')
       + (smallQr ? '<img class="inv-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' WhatsApp" onerror="this.style.display=\'none\'" />' : '')
       + '</aside>';
+    // No QR configured means no block at all: an empty dashed box on a customer document looks broken.
     const waBlock = bigQr
       ? '<div class="inv-wa"><img src="' + bigQr + '" alt="Factory WhatsApp" /><span>Scan the code and message us on WhatsApp</span></div>'
-      : '<div class="inv-wa"><div class="inv-wa-placeholder">Factory WhatsApp code</div><span>Scan the code and message us on WhatsApp</span></div>';
+      : '';
     const pageFooter = '<div class="invoice-print-repeat">' + esc(facName) + ' — Sale invoice no. ' + esc(inv.invoice_number) + ' — ' + esc(inv.invoice_date) + '</div>';
     const a4 = pageFooter + '<article class="invoice-sheet a4" dir="ltr"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>Sale invoice</h1><p>No.: <b>' + esc(inv.invoice_number) + '</b></p><p>Date: ' + esc(inv.invoice_date) + '</p><p>Type: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
       + '<section class="invoice-info"><div><small>Customer</small><b>' + esc(customer) + '</b></div><div><small>Total</small><b>' + money(t.gross) + '</b></div></section>'
