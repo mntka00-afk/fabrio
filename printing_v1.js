@@ -5,41 +5,41 @@
   if (!client) return;
   window.__masna3iClient = client;
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;' }[c]));
-  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' ج';
+  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' $';
   const minus = (v) => '<bdi dir="ltr">−' + money(Math.abs(Number(v || 0))) + '</bdi>';
-  const piecesLabel = (n) => (n === 1 ? 'قطعة' : n === 2 ? 'قطعتين' : n >= 3 && n <= 10 ? 'قطع' : 'قطعة');
+  const piecesLabel = (n) => (n === 1 ? 'piece' : n === 2 ? 'two pieces' : n >= 3 && n <= 10 ? 'pieces' : 'piece');
 
-  // صفوف الإجماليات بترتيب واحد للورق والشاشة: الإجمالي ← مرتجع ← خصم ← الصافي ← المدفوع ← المتبقي
-  // بلوك الفاتورة: يخص الفاتورة دي لوحدها
+  // Totals in one order for paper and screen: total, ← Return ← Discount ← Net ← Paid ← Balance
+  // The invoice block: belongs to this invoice alone
   function invoiceRows(t) {
-    const rows = [{ label: 'الإجمالي', value: money(t.gross) }];
-    if (t.returnCredit > 0) rows.push({ label: 'مرتجع (' + String(t.returnPieces) + ' ' + piecesLabel(t.returnPieces) + ')', value: minus(t.returnCredit), cls: 'deduct' });
-    if (t.discountAmount > 0) rows.push({ label: 'خصم على الفاتورة', value: minus(t.discountAmount), cls: 'deduct' });
-    rows.push({ label: 'الصافي', value: money(t.net), cls: 'strong' });
+    const rows = [{ label: 'Total', value: money(t.gross) }];
+    if (t.returnCredit > 0) rows.push({ label: 'Return (' + String(t.returnPieces) + ' ' + piecesLabel(t.returnPieces) + ')', value: minus(t.returnCredit), cls: 'deduct' });
+    if (t.discountAmount > 0) rows.push({ label: 'Invoice discount', value: minus(t.discountAmount), cls: 'deduct' });
+    rows.push({ label: 'Net', value: money(t.net), cls: 'strong' });
     return rows;
   }
 
-  // بلوك حساب العميل: كل سطر بيقول مين عليه، والسلسلة بتجمع من فوق لتحت
+  // Customer account block: each line says who owes, and the chain adds up from top to bottom
   function accountRows(t) {
-    const net = Number(t.accountNet || 0); // موجب = عليه، سالب = ليه
+    const net = Number(t.accountNet || 0); // positive = owed, negative = in favour
     const owedTotal = Number(t.accountBilled || 0);
     const prev = Number(t.previousBalance || 0);
     const rows = [
-      { label: 'العميل عليه بدون الفاتورة دي', value: money(prev) },
-      { label: 'الفاتورة دي' + ((t.returnCredit > 0 || t.discountAmount > 0) ? ' (بعد المرتجع/الخصم)' : ''), value: money(t.net) },
-      { label: 'إجمالي اللي عليه', value: money(owedTotal), cls: 'strong' },
-      { label: 'العميل دفع', value: money(t.accountCollected) },
+      { label: 'customer owed without this invoice', value: money(prev) },
+      { label: 'this invoice' + ((t.returnCredit > 0 || t.discountAmount > 0) ? ' (after return/discount)' : ''), value: money(t.net) },
+      { label: 'Total owed', value: money(owedTotal), cls: 'strong' },
+      { label: 'Customer paid', value: money(t.accountCollected) },
     ];
     return rows;
   }
 
-  // الجملة الأخيرة بكلام عادي: مين ليه ومين عليه
+  // Last line in plain words: who owes and who is owed
   function balanceSentence(t) {
     const net = Number(t.accountNet || 0);
     const amount = money(Math.abs(net));
-    if (Math.abs(net) < 0.005) return 'الحساب مسدد بالكامل — مفيش باقي';
-    if (net < 0) return 'الباقي ' + amount + ' ليه عندك';
-    return 'الباقي ' + amount + ' عليه';
+    if (Math.abs(net) < 0.005) return 'Account fully settled — nothing outstanding';
+    if (net < 0) return 'Balance ' + amount + ' in the customer favour';
+    return 'Balance ' + amount + ' owed';
   }
 
   const rowsHtml = (rows) => rows.map((r) => '<p' + (r.cls ? ' class="' + r.cls + '"' : '') + '><span>' + esc(r.label) + '</span><b>' + r.value + '</b></p>').join('');
@@ -47,7 +47,7 @@
   async function printInvoice(id) {
     const { data: inv, error: invError } = await client.from('invoices').select('id,sale_id,invoice_number,invoice_date,agreed_total').eq('id', id).single();
     if (invError) throw invError;
-    if (!inv) throw new Error('الفاتورة غير موجودة');
+    if (!inv) throw new Error('Invoice not found');
     const [b, l, s, m, c] = await Promise.all([
       client.from('v_invoice_balances').select('*').eq('invoice_id', id).single(),
       client.from('invoice_lines').select('model_id,quantity,unit_price,line_total,agreed_line_total').eq('invoice_id', id),
@@ -57,8 +57,8 @@
     ]);
     if (b.error) throw b.error; if (l.error) throw l.error; if (s.error) throw s.error;
     const bal = b.data, sale = s.data, models = m.data || [], customers = c.data || [];
-    const customer = sale?.external_customer_name || customers.find((x) => x.id === sale?.customer_id)?.name || 'عميل غير محدد';
-    const kind = bal.sale_kind === 'clearance_sale' ? 'بيع تصفية / خصم' : bal.sale_kind === 'return_redelivery' ? 'إعادة تسليم مرتجع' : 'بيع عادي';
+    const customer = sale?.external_customer_name || customers.find((x) => x.id === sale?.customer_id)?.name || 'No customer set';
+    const kind = bal.sale_kind === 'clearance_sale' ? 'Clearance sale / discount' : bal.sale_kind === 'return_redelivery' ? 'Return redelivery' : 'Regular sale';
     const hasAgreed = (l.data || []).some((x) => x.agreed_line_total != null) || inv.agreed_total != null;
     const lineRows = (l.data || []).map((x, i) => {
       const md = models.find((z) => z.id === x.model_id);
@@ -66,10 +66,10 @@
       return '<tr><td>' + String(i + 1) + '</td><td>' + esc(md?.code) + ' — ' + esc(md?.name) + '</td><td>' + String(x.quantity) + '</td><td>' + money(x.unit_price) + '</td><td>' + lineAmt + '</td></tr>';
     }).join('');
     const agreedBlock = inv.agreed_total != null
-      ? '<section class="invoice-total" style="margin-top:14px"><p><b>الإجمالي المتفق عليه:</b> <b>' + money(inv.agreed_total) + '</b></p><p>موزع على البنود بنسبة التكلفة الأصلية لكل بند.</p></section>'
+      ? '<section class="invoice-total" style="margin-top:14px"><p><b>Agreed total:</b> <b>' + money(inv.agreed_total) + '</b></p><p>split across the lines by each line original cost.</p></section>'
       : '';
 
-    // المرتجعات والخصومات: مستندان منفصلان، كل واحد بقيمته وباسمه
+    // Returns and discounts: two separate documents, each with its own value and name
     let returnDocs = [], discounts = [];
     try {
       const rets = await client.from('returns').select('id,return_number,return_date,notes').eq('sale_id', inv.sale_id).order('return_date');
@@ -85,30 +85,30 @@
         });
         returnDocs = returnDocs.map((d) => ({ ...d, pieces: byDoc.get(d.id)?.pieces || 0, credit: byDoc.get(d.id)?.credit || 0 }));
       }
-    } catch (e) { /* العرض الأساسي يكمل حتى لو تعذر جلب المرتجعات */ }
+    } catch (e) { /* the main view continues even if returns cannot be loaded */ }
     try {
       const ds = await client.from('sale_discounts').select('id,document_number,discount_date,amount,reason').eq('sale_id', inv.sale_id).order('discount_date');
       discounts = (ds.data || []).map((d) => ({ ...d, amount: Number(d.amount || 0) }));
-    } catch (e) { /* العرض الأساسي يكمل حتى لو تعذر جلب الخصومات */ }
+    } catch (e) { /* the main view continues even if discounts cannot be loaded */ }
 
-    // مستندات العكس (الخصم والمرتجع) — بتظهر كسطر منفصل، والأصل بيفضل زي ما هو
+    // Reversal documents (discount and return) — they appear as a separate line and the original stays unchanged
     let discountReversals = [], returnReversals = [];
     try {
       if (discounts.length) {
         const dr = await client.from('sale_discount_reversals').select('id,document_number,reversal_date,amount,reason,discount_id').in('discount_id', discounts.map((d) => d.id));
         discountReversals = dr.data || [];
       }
-    } catch (e) { /* العرض يكمل */ }
+    } catch (e) { /* the view continues */ }
     try {
       if (returnDocs.length) {
         const rr = await client.from('sale_return_reversals').select('id,document_number,reversal_date,amount,reason,return_id').in('return_id', returnDocs.map((d) => d.id));
         returnReversals = rr.data || [];
       }
-    } catch (e) { /* العرض يكمل */ }
+    } catch (e) { /* the view continues */ }
     const discountReversed = new Set(discountReversals.map((r) => r.discount_id));
     const returnReversed = new Set(returnReversals.map((r) => r.return_id));
 
-    // حساب العميل: كله من مصدر واحد (رصيد العميل الحالي)، والسلسلة بتجمع من فوق لتحت
+    // Customer account: all from one source (the current customer balance), and the chain adds up from top to bottom
     let accountBilled = 0, accountCollected = 0, accountDue = 0, accountCredit = 0, accountNet = 0;
     if (sale?.customer_id) {
       try {
@@ -123,7 +123,7 @@
           accountCredit = Number(bal2.customer_credit || 0);
           accountNet = Number(bal2.net_balance || 0);
         }
-      } catch (e) { /* الفاتورة تطبع حتى لو تعذر جلب حساب العميل */ }
+      } catch (e) { /* the invoice prints even if the customer account cannot be loaded */ }
     }
 
     const t = {
@@ -138,29 +138,29 @@
       accountNet,
     };
     t.net = Math.max(t.gross - t.returnCredit - t.discountAmount, 0);
-    // «عليه بدون الفاتورة دي» = إجمالي اللي عليه الآن − صافي الفاتورة دي.
-    // (مش «قبل الفاتورة» — الفاتورة ممكن تكون بتاريخ أقدم من فواتير تانية، فالوصف لازم يبقى صحيح في أي حالة.)
+    // «owed without this invoice» = total owed now − net of this invoice.
+    // (not «before the invoice» — the invoice may be dated earlier than other invoices, so the wording must hold in every case.)
     t.previousBalance = Math.round((accountBilled - t.net) * 100) / 100;
     const rows = invoiceRows(t);
     const accRows = accountRows(t);
     const balanceLine = balanceSentence(t);
 
     const returnBlock = returnDocs.length
-      ? '<section class="invoice-total" style="margin-top:14px"><p><b>مرتجعات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القطع</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
-        + returnDocs.map((d) => '<tr><td><b>' + esc(d.return_number) + '</b> ' + (returnReversed.has(d.id) ? '<small class="rev-flag">(معكوس)</small>' : '<button type="button" class="inv-rev" data-rev-return="' + esc(d.id) + '">عكس</button>') + '</td><td>' + esc(d.return_date || '—') + '</td><td>' + String(d.pieces) + '</td><td>' + money(d.credit) + '</td><td>' + esc(d.notes || '—') + '</td></tr>').join('')
+      ? '<section class="invoice-total" style="margin-top:14px"><p><b>Returns on this invoice</b></p></section><table><thead><tr><th>Document number</th><th>Date</th><th>Pieces</th><th>Value</th><th>Reason</th></tr></thead><tbody>'
+        + returnDocs.map((d) => '<tr><td><b>' + esc(d.return_number) + '</b> ' + (returnReversed.has(d.id) ? '<small class="rev-flag">(reversed)</small>' : '<button type="button" class="inv-rev" data-rev-return="' + esc(d.id) + '">Reversal</button>') + '</td><td>' + esc(d.return_date || '—') + '</td><td>' + String(d.pieces) + '</td><td>' + money(d.credit) + '</td><td>' + esc(d.notes || '—') + '</td></tr>').join('')
         + '</tbody></table>'
       : '';
     const discountBlock = discounts.length
-      ? '<section class="invoice-total" style="margin-top:14px"><p><b>خصومات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
-        + discounts.map((d) => '<tr><td><b>' + esc(d.document_number) + '</b> ' + (discountReversed.has(d.id) ? '<small class="rev-flag">(معكوس)</small>' : '<button type="button" class="inv-rev" data-rev-discount="' + esc(d.id) + '">عكس</button>') + '</td><td>' + esc(d.discount_date || '—') + '</td><td>' + money(d.amount) + '</td><td>' + esc(d.reason || '—') + '</td></tr>').join('')
+      ? '<section class="invoice-total" style="margin-top:14px"><p><b>Discounts on this invoice</b></p></section><table><thead><tr><th>Document number</th><th>Date</th><th>Value</th><th>Reason</th></tr></thead><tbody>'
+        + discounts.map((d) => '<tr><td><b>' + esc(d.document_number) + '</b> ' + (discountReversed.has(d.id) ? '<small class="rev-flag">(reversed)</small>' : '<button type="button" class="inv-rev" data-rev-discount="' + esc(d.id) + '">Reversal</button>') + '</td><td>' + esc(d.discount_date || '—') + '</td><td>' + money(d.amount) + '</td><td>' + esc(d.reason || '—') + '</td></tr>').join('')
         + '</tbody></table>'
       : '';
 
 
-    // ===== هوية الفاتورة: المصنع من الإعدادات، وخيوط بلوك ثابت في الكود =====
-    const CHIOUT = { name: 'خيوط', phone: '0115 396 9767', whatsapp: '201153969767', mark: './chiout-mark.svg', wordmark: './chiout-wordmark.svg', qr: './chiout-qr.png' };
+    // ===== Invoice identity: the factory comes from settings, and the brand block is fixed in code =====
+    const CHIOUT = { name: 'Weftmill', phone: '0115 396 9767', whatsapp: '201153969767', mark: './chiout-mark.svg', wordmark: './chiout-wordmark.svg', qr: './chiout-qr.png' };
     const factory = window.__masna3iFactory || {};
-    const facName = factory.name || 'المصنع';
+    const facName = factory.name || 'Factory';
     const facPhones = (Array.isArray(factory.phones) ? factory.phones : []).filter(Boolean);
     const facAddress = factory.address || '';
     const facWa = String(factory.whatsapp || '').replace(/[^0-9]/g, '');
@@ -186,26 +186,26 @@
       + (CHIOUT.wordmark ? '<img class="inv-chiout-word" src="' + CHIOUT.wordmark + '" alt="' + esc(CHIOUT.name) + '" onerror="this.style.display=\'none\'" />' : '<b>' + esc(CHIOUT.name) + '</b>')
       + '</div>'
       + (CHIOUT.phone ? '<span dir="ltr">' + esc(CHIOUT.phone) + '</span>' : '')
-      + (smallQr ? '<img class="inv-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' واتساب" onerror="this.style.display=\'none\'" />' : '')
+      + (smallQr ? '<img class="inv-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' WhatsApp" onerror="this.style.display=\'none\'" />' : '')
       + '</aside>';
     const waBlock = bigQr
-      ? '<div class="inv-wa"><img src="' + bigQr + '" alt="واتساب المصنع" /><span>امسح الكود وتواصل معانا واتساب</span></div>'
-      : '<div class="inv-wa"><div class="inv-wa-placeholder">كود واتساب المصنع</div><span>امسح الكود وتواصل معانا واتساب</span></div>';
-    const pageFooter = '<div class="invoice-print-repeat">' + esc(facName) + ' — فاتورة بيع رقم ' + esc(inv.invoice_number) + ' — ' + esc(inv.invoice_date) + '</div>';
-    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
-      + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
-      + '<table class="inv-lines"><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
+      ? '<div class="inv-wa"><img src="' + bigQr + '" alt="Factory WhatsApp" /><span>Scan the code and message us on WhatsApp</span></div>'
+      : '<div class="inv-wa"><div class="inv-wa-placeholder">Factory WhatsApp code</div><span>Scan the code and message us on WhatsApp</span></div>';
+    const pageFooter = '<div class="invoice-print-repeat">' + esc(facName) + ' — Sale invoice no. ' + esc(inv.invoice_number) + ' — ' + esc(inv.invoice_date) + '</div>';
+    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>Sale invoice</h1><p>No.: <b>' + esc(inv.invoice_number) + '</b></p><p>Date: ' + esc(inv.invoice_date) + '</p><p>Type: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
+      + '<section class="invoice-info"><div><small>Customer</small><b>' + esc(customer) + '</b></div><div><small>Total</small><b>' + money(t.gross) + '</b></div></section>'
+      + '<table class="inv-lines"><thead><tr><th>#</th><th>Style</th><th>Quantity</th><th>Piece price</th><th>Total</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock
       + '<div class="inv-bottom">'
-      + '<section class="invoice-total inv-details"><p class="inv-block-title">تفاصيل الفاتورة</p>' + rowsHtml(rows) + '</section>'
-      + (sale?.customer_id ? '<section class="invoice-total inv-account"><p class="inv-block-title">حساب العميل</p>' + rowsHtml(accRows) + '<p class="inv-balance">' + esc(balanceLine) + '</p></section>' : '')
+      + '<section class="invoice-total inv-details"><p class="inv-block-title">Invoice details</p>' + rowsHtml(rows) + '</section>'
+      + (sale?.customer_id ? '<section class="invoice-total inv-account"><p class="inv-block-title">Customer account</p>' + rowsHtml(accRows) + '<p class="inv-balance">' + esc(balanceLine) + '</p></section>' : '')
       + '</div>'
-      + returnBlock + (returnReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس مرتجع</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + returnReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
-      + discountBlock + (discountReversals.length ? '<table style="margin-top:10px"><thead><tr><th>عكس خصم</th><th>التاريخ</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>' + discountReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
-      + (sale?.notes ? '<div class="invoice-note"><b>ملاحظات:</b> ' + esc(sale.notes) + '</div>' : '')
-      + '<footer><span class="inv-pages"></span> مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. المرتجع والخصم وإلغاء الفاتورة مستندات منفصلة. بلوك «الفاتورة» يخص الفاتورة دي لوحدها، وبلوك «حساب العميل» بيجمّع من فوق لتحت: اللي عليه بدون الفاتورة دي + الفاتورة دي = إجمالي اللي عليه، ناقص اللي دفعه = الباقي.</footer></article>';
+      + returnBlock + (returnReversals.length ? '<table style="margin-top:10px"><thead><tr><th>Return reversal</th><th>Date</th><th>Value</th><th>Reason</th></tr></thead><tbody>' + returnReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
+      + discountBlock + (discountReversals.length ? '<table style="margin-top:10px"><thead><tr><th>Discount reversal</th><th>Date</th><th>Value</th><th>Reason</th></tr></thead><tbody>' + discountReversals.map((r) => '<tr><td><b>' + esc(r.document_number) + '</b></td><td>' + esc(r.reversal_date || '—') + '</td><td>' + money(r.amount) + '</td><td>' + esc(r.reason || '—') + '</td></tr>').join('') + '</tbody></table>' : '')
+      + (sale?.notes ? '<div class="invoice-note"><b>Notes:</b> ' + esc(sale.notes) + '</div>' : '')
+      + '<footer><span class="inv-pages"></span> Weftmill — Reprinting does not create a new movement. The return, the discount and the invoice cancellation are separate documents. The invoice block belongs to this invoice alone, and the customer account block adds up from top to bottom: what was owed without this invoice, + this invoice = the total owed, minus what they paid, = Balance.</footer></article>';
 
-    const thermalRows = '<table class="th-lines"><thead><tr><th>الصنف</th><th>كمية</th><th>قيمة</th></tr></thead><tbody>'
+    const thermalRows = '<table class="th-lines"><thead><tr><th>Item</th><th>Qty</th><th>Value</th></tr></thead><tbody>'
       + (l.data || []).map((x) => {
         const md = models.find((z) => z.id === x.model_id);
         const amt = hasAgreed && x.agreed_line_total != null ? x.agreed_line_total : x.line_total;
@@ -214,24 +214,24 @@
     const thermal = '<article class="invoice-sheet thermal" dir="rtl"><header class="th-head">'
       + (factory.logo_data_url ? '<img class="inv-logo th-logo" src="' + esc(factory.logo_data_url) + '" alt="' + esc(facName) + '" />' : '')
       + '<b>' + esc(facName) + '</b>' + facPhones.slice(0, 2).map((ph) => '<small dir="ltr">' + esc(ph) + '</small>').join('') + '</header>'
-      + (bigQr ? '<div class="th-wa"><img src="' + bigQr + '" alt="واتساب المصنع" /><span>واتساب</span></div>' : '')
+      + (bigQr ? '<div class="th-wa"><img src="' + bigQr + '" alt="Factory WhatsApp" /><span>WhatsApp</span></div>' : '')
       + '<div class="th-chiout">'
         + '<div class="th-chiout-brand">'
         + (CHIOUT.mark ? '<img class="th-chiout-mark" src="' + CHIOUT.mark + '" alt="" onerror="this.style.display=\'none\'" />' : '')
         + (CHIOUT.wordmark ? '<img class="th-chiout-word" src="' + CHIOUT.wordmark + '" alt="' + esc(CHIOUT.name) + '" onerror="this.style.display=\'none\'" />' : '<b>' + esc(CHIOUT.name) + '</b>')
         + '</div>'
         + (CHIOUT.phone ? '<span dir="ltr">' + esc(CHIOUT.phone) + '</span>' : '')
-        + (smallQr ? '<img class="th-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' واتساب" onerror="this.style.display=\'none\'" />' : '')
+        + (smallQr ? '<img class="th-chiout-qr" src="' + smallQr + '" alt="' + esc(CHIOUT.name) + ' WhatsApp" onerror="this.style.display=\'none\'" />' : '')
       + '</div>'
-      + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
+      + '<div class="th-meta"><p>Sale invoice no. <b>' + esc(inv.invoice_number) + '</b></p><p>Date: ' + esc(inv.invoice_date) + '</p><p>Customer: ' + esc(customer) + '</p></div>'
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'
       + (sale?.customer_id ? '<div class="th-totals">' + rowsHtml(accRows) + '<p class="th-balance">' + esc(balanceLine) + '</p></div>' : '')
-      + '<footer>إعادة الطباعة لا تنشئ حركة جديدة.</footer></article>';
+      + '<footer>Reprinting does not create a new movement.</footer></article>';
 
     document.getElementById('invoicePrintRoot')?.remove();
     document.body.classList.remove('view-thermal');
-    document.body.insertAdjacentHTML('beforeend', '<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceSaleReturn">مرتجع</button><button id="invoiceSaleDiscount">خصم</button><button id="toggleThermal">معاينة حراري</button><button id="doPrint">طباعة A4</button><button id="doPrintThermal">طباعة حراري</button></div>' + a4 + thermal + '</div>');
+    document.body.insertAdjacentHTML('beforeend', '<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">Close</button><button id="invoiceSaleReturn">Return</button><button id="invoiceSaleDiscount">Discount</button><button id="toggleThermal">Thermal preview</button><button id="doPrint">Print A4</button><button id="doPrintThermal">Print thermal</button></div>' + a4 + thermal + '</div>');
     const root = document.getElementById('invoicePrintRoot');
     // Fit the A4 sheet to narrow screens so nothing is cut off on a phone.
     (() => {
@@ -245,9 +245,9 @@
       const sheet = root.querySelector('.invoice-sheet.a4');
       const pagesEl = sheet?.querySelector('.inv-pages');
       if (!sheet || !pagesEl) return;
-      // عدد الصفحات = محتوى الورقة ÷ المساحة الصالحة جوه نفس الهوامش.
-      // (قبل كده كان بيقارن ارتفاع الورقة الكامل — وده دايمًا 297مم بسبب min-height — بالمساحة الصالحة،
-      // فكان بيقول صفحتين لأي فاتورة حتى لو داخلة في صفحة.)
+      // Page count = Sheet content ÷ the usable area inside the same margins.
+      // (it used to compare the full sheet height — which is always 297mm because of min-height — with the usable area,
+      // so it reported two pages for any invoice even when it fit on one page.)
       const mmPx = 96 / 25.4;
       const cs = getComputedStyle(sheet);
       const padTop = parseFloat(cs.paddingTop) || 0;
@@ -255,43 +255,43 @@
       const pageContent = (297 * mmPx) - padTop - padBottom;
       const h = Math.max(0, sheet.scrollHeight - padTop - padBottom);
       const pages = Math.max(1, Math.ceil((h - 1) / pageContent));
-      const ar = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
-      if (pages > 1) pagesEl.textContent = 'صفحة ١ من ' + ar(pages) + ' — ';
+      const ar = (n) => String(n).replace(/[0-9]/g, (d) => '0123456789'[Number(d)]);
+      if (pages > 1) pagesEl.textContent = 'Page 1 of ' + ar(pages) + ' — ';
     })();
     document.getElementById('closePrint').onclick = () => { document.body.classList.remove('view-thermal'); document.getElementById('invoicePrintRoot')?.remove(); };
     document.getElementById('invoiceSaleReturn').onclick = () => {
-      if (typeof window.openSaleDiscountReturn !== 'function') { alert('شاشة المرتجع غير جاهزة.'); return; }
+      if (typeof window.openSaleDiscountReturn !== 'function') { alert('The return screen is not ready.'); return; }
       document.getElementById('invoicePrintRoot')?.remove();
       window.openSaleDiscountReturn({ invoiceId: inv.id, onDone: () => printInvoice(id) });
     };
     document.getElementById('invoiceSaleDiscount').onclick = () => {
-      if (typeof window.openSaleDiscount !== 'function') { alert('شاشة الخصم غير جاهزة.'); return; }
+      if (typeof window.openSaleDiscount !== 'function') { alert('The discount screen is not ready.'); return; }
       document.getElementById('invoicePrintRoot')?.remove();
       window.openSaleDiscount({ invoiceId: inv.id, onDone: () => printInvoice(id) });
     };
     document.getElementById('toggleThermal').onclick = (e) => {
       const on = document.body.classList.toggle('view-thermal');
-      e.currentTarget.textContent = on ? 'معاينة A4' : 'معاينة حراري';
+      e.currentTarget.textContent = on ? 'Preview A4' : 'Thermal preview';
     };
     root.querySelectorAll('[data-rev-return]').forEach((btn) => {
       btn.onclick = async () => {
-        const num = prompt('رقم مستند عكس المرتجع:');
+        const num = prompt('Return reversal document number:');
         if (!num) return;
-        const reason = prompt('سبب عكس المرتجع (٣ حروف على الأقل):');
+        const reason = prompt('Return reversal reason (at least 3 characters):');
         if (!reason) return;
         const { error } = await client.rpc('post_sale_return_reversal', { p_return_id: btn.dataset.revReturn, p_document_number: num, p_reason: reason, p_reversal_date: new Date().toISOString().slice(0, 10) });
-        if (error) { alert('مرفوض: ' + error.message); return; }
+        if (error) { alert('rejected: ' + error.message); return; }
         printInvoice(id);
       };
     });
     root.querySelectorAll('[data-rev-discount]').forEach((btn) => {
       btn.onclick = async () => {
-        const num = prompt('رقم مستند عكس الخصم:');
+        const num = prompt('Discount reversal document number:');
         if (!num) return;
-        const reason = prompt('سبب عكس الخصم (٣ حروف على الأقل):');
+        const reason = prompt('Discount reversal reason (at least 3 characters):');
         if (!reason) return;
         const { error } = await client.rpc('post_sale_discount_reversal', { p_discount_id: btn.dataset.revDiscount, p_document_number: num, p_reason: reason, p_reversal_date: new Date().toISOString().slice(0, 10) });
-        if (error) { alert('مرفوض: ' + error.message); return; }
+        if (error) { alert('rejected: ' + error.message); return; }
         printInvoice(id);
       };
     });
