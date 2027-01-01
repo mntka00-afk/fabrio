@@ -55,9 +55,9 @@
         <label>Cancellation date*<input name="date" type="date" required value="${today()}" /><span class="subtext">as day-month-year</span></label>
         ${cfg.outcomes ? `<fieldset class="cancel-outcome" dir="ltr" style="border:1px solid #e2e8f0;border-radius:10px;padding:6px 10px;margin:0;direction:ltr;text-align:left">
           <legend style="font-weight:700;padding:0 6px;font-size:13px">How did the goods come back?*</legend>
-          ${cfg.outcomes.map((o) => `<div dir="ltr" style="display:grid;grid-template-columns:auto 1fr;justify-content:start;column-gap:8px;align-items:baseline;margin:2px 0;direction:ltr">
-            <input id="oc-${o.value}" type="radio" name="outcome" value="${o.value}" required style="margin:0;width:auto;align-self:center" />
-            <label for="oc-${o.value}" style="display:block;margin:0;padding:0;cursor:pointer;text-align:right;font-weight:600;font-size:13px;line-height:1.5">
+          ${cfg.outcomes.map((o) => `<div dir="ltr" style="display:flex;justify-content:flex-start;align-items:center;gap:8px;margin:4px 0;direction:ltr">
+            <input id="oc-${o.value}" type="radio" name="outcome" value="${o.value}" required style="margin:0;width:auto;flex:0 0 auto;align-self:center" />
+            <label for="oc-${o.value}" style="display:block;margin:0;padding:0;cursor:pointer;text-align:left;font-weight:600;font-size:13px;line-height:1.5">
               ${escapeHtml(o.label)}<span class="subtext" style="font-weight:400;font-size:11px"> — ${escapeHtml(o.hint)}</span>
             </label>
           </div>`).join('')}
