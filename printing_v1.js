@@ -5,7 +5,7 @@
   if (!client) return;
   window.__masna3iClient = client;
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;' }[c]));
-  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' $';
+  const money = (v) => '$' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0));
   const minus = (v) => '<bdi dir="ltr">−' + money(Math.abs(Number(v || 0))) + '</bdi>';
   const piecesLabel = (n) => (n === 1 ? 'piece' : n === 2 ? 'two pieces' : n >= 3 && n <= 10 ? 'pieces' : 'piece');
 
