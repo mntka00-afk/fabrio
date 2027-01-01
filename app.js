@@ -5,6 +5,7 @@ const INITIAL_AUTH_URL = {
   search: (typeof location !== 'undefined' ? location.search : '') || '',
 };
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+window.__masna3iClient = client;
 const app = document.getElementById('app');
 const INITIAL_AUTH_HASH = INITIAL_AUTH_URL.hash;
 const RECOVERY_HASH = /type=recovery/.test(INITIAL_AUTH_URL.hash);

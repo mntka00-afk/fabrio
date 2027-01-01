@@ -5,8 +5,7 @@
 // re-wire this file without a new owner decision.
 (() => {
   const client = window.__masna3iClient || window.supabase?.createClient?.(
-    'https://cdocbsrotkkhexmnpkqe.supabase.co',
-    'sb_publishable_ocu_lJDJPVuF3Lh3yVXY3g_0_T8PD1y'
+    SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
   );
   if (!client) return;
   window.__masna3iClient = client;

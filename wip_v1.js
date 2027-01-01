@@ -1,6 +1,6 @@
 (() => {
-  const SUPABASE_URL = 'https://cdocbsrotkkhexmnpkqe.supabase.co';
-  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ocu_lJDJPVuF3Lh3yVXY3g_0_T8PD1y';
+  const SUPABASE_URL = 'https://owddpwsfnmrdjqcnrhyr.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93ZGRwd3Nmbm1yZGpxY25yaHlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MzEzNjcsImV4cCI6MjExNDMwNzM2N30.qXx5i2kVN1Ind-GLdU094HH2h7MWYe5RmVNrX1_5t-4';
   const client = window.__masna3iClient || window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   window.__masna3iClient = client;
 

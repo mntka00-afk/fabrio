@@ -4,8 +4,8 @@
     const createClient = window.supabase?.createClient;
     if (!createClient) return null;
     window.__masna3iClient = createClient(
-      'https://cdocbsrotkkhexmnpkqe.supabase.co',
-      'sb_publishable_ocu_lJDJPVuF3Lh3yVXY3g_0_T8PD1y',
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY,
     );
     return window.__masna3iClient;
   }

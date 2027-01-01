@@ -1,6 +1,6 @@
 (() => {
-  const URL = 'https://cdocbsrotkkhexmnpkqe.supabase.co';
-  const KEY = 'sb_publishable_ocu_lJDJPVuF3Lh3yVXY3g_0_T8PD1y';
+  const URL = 'https://owddpwsfnmrdjqcnrhyr.supabase.co';
+  const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93ZGRwd3Nmbm1yZGpxY25yaHlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg3MzEzNjcsImV4cCI6MjExNDMwNzM2N30.qXx5i2kVN1Ind-GLdU094HH2h7MWYe5RmVNrX1_5t-4';
 
   function getClient() {
     if (window.__masna3iClient) return window.__masna3iClient;

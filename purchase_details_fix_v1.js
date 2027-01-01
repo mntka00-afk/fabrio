@@ -1,7 +1,7 @@
 (() => {
   if (!document.getElementById('app')) return;
   async function openPurchaseDetails(purchaseId) {
-    const db = window.__masna3iClient || window.supabase?.createClient?.('https://cdocbsrotkkhexmnpkqe.supabase.co','sb_publishable_ocu_lJDJPVuF3Lh3yVXY3g_0_T8PD1y');
+    const db = window.__masna3iClient || window.supabase?.createClient?.(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     if (!db) return alert('جلسة النظام غير جاهزة.');
     window.__masna3iClient = db;
     const [inv, lines, mats, suppliers, totals] = await Promise.all([
