@@ -158,7 +158,9 @@
 
 
     // ===== Invoice identity: the factory comes from settings, and the brand block is fixed in code =====
-    const CHIOUT = { name: 'Weftmill', phone: '0115 396 9767', whatsapp: '201153969767', mark: './weftmill-mark.svg', wordmark: './weftmill-wordmark.svg', qr: '' };
+    const B = window.BRAND || {};
+    const CHIOUT = { name: B.name || 'Weftmill', phone: B.supportPhone || '', whatsapp: B.supportWhatsapp || '',
+      mark: './weftmill-mark.svg', wordmark: './weftmill-wordmark.svg', qr: '' };
     const factory = window.__masna3iFactory || {};
     const facName = factory.name || 'Factory';
     const facPhones = (Array.isArray(factory.phones) ? factory.phones : []).filter(Boolean);
