@@ -106,7 +106,7 @@
         <div class="panel-head">
           <div><h3>Expense transactions</h3><span>Every transaction is linked to a category, a cost type and a cash/bank account.</span></div>
         </div>
-        ${table(['Expense no.','Date','Category','Cost type','Amount','Account','Description','Action'], rows, 'لا توجد مصروفات مسجلة حتى الآن.')}
+        ${table(['Expense no.','Date','Category','Cost type','Amount','Account','Description','Action'], rows, 'No expenses recorded yet.')}
       </div>
     `;
 
