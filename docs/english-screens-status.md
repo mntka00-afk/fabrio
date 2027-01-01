@@ -54,3 +54,21 @@ Still Arabic (counts = distinct Arabic segments in the file):
 Note: `returns_v1.js` and `supplier_returns_v1.js` cover screens the owner closed by decision
 (see `tests/UNWIRED_FUNCTIONS.md`); `printing_v1.js` carries the invoice print sheet and the
 "خيوط" branding block, which stays Arabic by the owner's instruction.
+
+
+## Final measured pass (1 Jan, QA factory "Weftmill Showroom — Screens")
+
+All 18 nav screens scanned on the live site for visible Arabic characters and for JS errors:
+**18/18 clean (0 Arabic strings, 0 alerts)**. Screenshots in the PDF sent to the parent.
+
+Modals verified by screenshot: invoice edit, collection form, customer account, cancellation
+document, A4 invoice print sheet.
+
+Translated in this pass: account statements (39 strings), reports and decision centre (123),
+factory settings (42), empty states on expenses and supplier payments.
+
+Still open:
+- 4 screens exist in code with no route/button (style cost, ready transfer, customer returns,
+  discount/return document). Left untouched by instruction.
+- 4 QA test factories still in `fabrio-en`; cleanup needs the Supabase management token.
+- Demo account data left as-is pending the parent's decision.
