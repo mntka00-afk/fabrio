@@ -30,3 +30,27 @@ style cost, purchase prerequisites. Their copy lives in:
 Method for the next pass: open each sub-screen with the demo account, run the same DOM scan, then
 translate the strings found and re-scan. Cache-bust the edited files with `?v=` in `index.html`;
 GitHub Pages holds a stale copy for about a minute.
+
+## Sub-screen pass (measured 1 Jan)
+
+Reachable sub-screens translated to English:
+- Invoice edit modal (`invoice_edit_v1.js`, 30 strings) — done.
+- Customer account modal + collection form (`customer_accounts_v1.js`, 88 strings) — done; the
+  collection form was also the screen with the label/control overlap, fixed by `modal_forms_v1.css`
+  (published to both editions).
+
+Translated but **not reachable from the UI** (no route, no button anywhere):
+- `model_cost_v1.js` (style cost, 79 strings)
+- `ready_transfer_v1.js` (finished-goods transfer, 36 strings)
+Both files load in `index.html` but nothing opens them; the 18 nav routes do not include them.
+
+Still Arabic (counts = distinct Arabic segments in the file):
+- `returns_v1.js` 65 (customer returns)
+- `discount_return_v1.js` 71 (discount and return document)
+- `reversal_v1.js` 30 (document reversal)
+- `printing_v1.js` 105 (invoice print layout and totals blocks)
+- `supplier_returns_v1.js` 41 (supplier returns)
+
+Note: `returns_v1.js` and `supplier_returns_v1.js` cover screens the owner closed by decision
+(see `tests/UNWIRED_FUNCTIONS.md`); `printing_v1.js` carries the invoice print sheet and the
+"خيوط" branding block, which stays Arabic by the owner's instruction.
