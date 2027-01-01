@@ -1,5 +1,5 @@
 (() => {
-  // تاريخ اليوم بالتوقيت المحلي (toISOString بيرجع UTC وده بيغيّر اليوم بعد نص الليل)
+  // Today in local time (toISOString returns UTC, which shifts the day after midnight)
   const localToday = () => {
     const d = new Date();
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -12,7 +12,7 @@
   window.__masna3iClient = client;
 
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;' }[c]));
-  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' ج';
+  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' $';
   const num = (v, d = 3) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(Number(v || 0));
   const stamp = () => new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
 
@@ -22,9 +22,9 @@
     wrap.id = 'discountReturnModal';
     wrap.className = 'modal-backdrop';
     wrap.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true">
-      <div class="modal-head"><div><span class="eyebrow">${esc(eyebrow||'خصم ومرتجع')}</span><h3>${esc(title)}</h3><span>${esc(subtitle)}</span></div><button type="button" class="modal-close" data-dr-close>×</button></div>
+      <div class="modal-head"><div><span class="eyebrow">${esc(eyebrow||'Discount and return')}</span><h3>${esc(title)}</h3><span>${esc(subtitle)}</span></div><button type="button" class="modal-close" data-dr-close>×</button></div>
       <form class="modal-form" id="discountReturnForm">${bodyHtml}
-        <div class="modal-actions"><button type="button" class="button secondary" data-dr-close>إلغاء</button><button type="submit" class="button" id="discountReturnSave">تسجيل الخصم</button></div>
+        <div class="modal-actions"><button type="button" class="button secondary" data-dr-close>Cancel</button><button type="submit" class="button" id="discountReturnSave">Record discount</button></div>
         <div class="modal-status" id="discountReturnStatus"></div>
       </form></div>`;
     document.body.appendChild(wrap);
@@ -33,14 +33,14 @@
     return wrap;
   }
 
-  // ---------- فاتورة بيع ----------
+  // ---------- Sale invoice ----------
   async function openSaleDiscountReturn(opts) {
     const invoiceId = typeof opts === 'string' ? opts : opts?.invoiceId;
     const onDone = typeof opts === 'object' ? opts?.onDone : null;
     if (!invoiceId) return;
 
     const inv = await client.from('invoices').select('id,sale_id,invoice_number,invoice_date').eq('id', invoiceId).single();
-    if (inv.error) return alert('تعذر تحميل الفاتورة: ' + inv.error.message);
+    if (inv.error) return alert('Could not load the invoice: ' + inv.error.message);
     const saleId = inv.data.sale_id;
 
     const [lines, models, rets] = await Promise.all([
@@ -48,9 +48,9 @@
       client.from('models').select('id,code,name').eq('active', true),
       client.from('returns').select('id').eq('sale_id', saleId),
     ]);
-    if (lines.error) return alert('تعذر تحميل بنود الفاتورة: ' + lines.error.message);
+    if (lines.error) return alert('Could not load the invoice lines: ' + lines.error.message);
     const saleLines = lines.data || [];
-    if (!saleLines.length) return alert('الفاتورة ملهاش بنود.');
+    if (!saleLines.length) return alert('The invoice has no lines.');
 
     const returnIds = (rets.data || []).map((r) => r.id);
     let returnedRows = [];
@@ -69,7 +69,7 @@
       const model = models.data?.find((m) => m.id === line.model_id);
       return {
         id: line.id,
-        label: `${model?.code || ''} — ${model?.name || 'موديل'} (متباع ${num(line.quantity, 0)}، رجع ${num(returned, 0)}، متبقي ${num(Number(line.quantity) - returned, 0)})`,
+        label: `${model?.code || ''} — ${model?.name || 'style'} (sold ${num(line.quantity, 0)}, returned ${num(returned, 0)}, remaining ${num(Number(line.quantity) - returned, 0)})`,
         sold: Number(line.quantity || 0),
         returned,
         remaining: Number(line.quantity || 0) - returned,
@@ -78,20 +78,20 @@
       };
     }).filter((x) => x.remaining > 0);
 
-    if (!info.length) return alert('كل كميات الفاتورة دي رجعت بالفعل.');
+    if (!info.length) return alert('All quantities on this invoice have already been returned.');
 
     const lineOptions = info.map((x, i) => `<option value="${x.id}" data-index="${i}">${esc(x.label)}</option>`).join('');
     const wrap = modalShell(
-      'مرتجع — فاتورة ' + inv.data.invoice_number,
-      'ينشئ مستند جديد بيرجع للفاتورة دي. الفاتورة الأصلية مش بتتعدل.',
-      `<label>البند<select id="drLine" required>${lineOptions}</select></label>
+      'Return — Invoice ' + inv.data.invoice_number,
+      'Creates a new document that refers to this invoice. The original invoice is not changed.',
+      `<label>Line<select id="drLine" required>${lineOptions}</select></label>
        <div class="form-grid">
-         <label>الكمية<input id="drQty" type="number" min="1" step="1" required value="1" /></label>
-         <label>حالة القطعة<select id="drCondition"><option value="good_ready">سليمة — ترجع للبيع</option><option value="repair">تالفة — تخرج من البيع</option></select></label>
+         <label>Quantity<input id="drQty" type="number" min="1" step="1" required value="1" /></label>
+         <label>Piece condition<select id="drCondition"><option value="good_ready">Good — goes back to sale</option><option value="repair">Damaged — leaves sale</option></select></label>
        </div>
-       <label>تاريخ المستند<input id="drDate" type="date" required value="${localToday()}" /><span class="subtext">بصيغة يوم-شهر-سنة</span></label>
-       <label>السبب (مطلوب)<input id="drReason" maxlength="300" required placeholder="مثال: مقاس غلط / عيب خياطة" /></label>
-       <label>رقم المستند<input id="drNumber" maxlength="120" required value="RET-${stamp()}" /></label>
+       <label>Document date<input id="drDate" type="date" required value="${localToday()}" /><span class="subtext">as day-month-year</span></label>
+       <label>Reason (required)<input id="drReason" maxlength="300" required placeholder="e.g. wrong size / stitching defect" /></label>
+       <label>Document number<input id="drNumber" maxlength="120" required value="RET-${stamp()}" /></label>
        <div class="panel balance-warning" id="drPreview"></div>`
     );
 
@@ -107,10 +107,10 @@
       qtyInput.max = String(line.remaining);
       const qty = Number(qtyInput.value || 0);
       const credit = qty * line.price;
-      const costText = line.cost == null ? 'غير معروفة' : money(line.cost);
-      preview.innerHTML = `قيمة الخصم: <b>${money(credit)}</b> — التكلفة الأصلية للقطعة: <b>${costText}</b> — المتاح للرجوع من البند: <b>${num(line.remaining, 0)}</b>`;
+      const costText = line.cost == null ? 'unknown' : money(line.cost);
+      preview.innerHTML = `Discount value: <b>${money(credit)}</b> — Original cost per piece: <b>${costText}</b> — Available to return on the line: <b>${num(line.remaining, 0)}</b>`;
       if (qty > line.remaining) {
-        preview.innerHTML += `<br><b>الكمية أكبر من المتاح (${num(line.remaining, 0)}).</b>`;
+        preview.innerHTML += `<br><b>Quantity is more than available (${num(line.remaining, 0)}).</b>`;
       }
     };
     lineSelect.addEventListener('change', refresh);
@@ -127,12 +127,12 @@
       const condition = wrap.querySelector('#drCondition').value;
       const save = wrap.querySelector('#discountReturnSave');
       if (!line) return;
-      if (!(qty > 0)) { status.className = 'modal-status error'; status.textContent = 'الكمية لازم تكون أكبر من صفر.'; return; }
-      if (qty > line.remaining) { status.className = 'modal-status error'; status.textContent = `الكمية أكبر من المتاح (${num(line.remaining, 0)}).`; return; }
-      if (reason.length < 3) { status.className = 'modal-status error'; status.textContent = 'اكتب سبب الخصم.'; return; }
-      if (!number) { status.className = 'modal-status error'; status.textContent = 'رقم المستند مطلوب.'; return; }
+      if (!(qty > 0)) { status.className = 'modal-status error'; status.textContent = 'The quantity must be greater than zero.'; return; }
+      if (qty > line.remaining) { status.className = 'modal-status error'; status.textContent = `Quantity is more than available (${num(line.remaining, 0)}).`; return; }
+      if (reason.length < 3) { status.className = 'modal-status error'; status.textContent = 'Enter the discount reason.'; return; }
+      if (!number) { status.className = 'modal-status error'; status.textContent = 'A document number is required.'; return; }
 
-      save.disabled = true; save.textContent = 'جارٍ التسجيل…'; status.className = 'modal-status info'; status.textContent = 'جارٍ تسجيل مستند الخصم…';
+      save.disabled = true; save.textContent = 'Posting…'; status.className = 'modal-status info'; status.textContent = 'Posting the discount document…';
       const { data, error } = await client.rpc('post_sale_discount_return', {
         p_document_number: number,
         p_sale_id: saleId,
@@ -142,30 +142,30 @@
       });
       if (error) {
         status.className = 'modal-status error';
-        status.textContent = 'تعذر تسجيل الخصم: ' + error.message;
-        save.disabled = false; save.textContent = 'تسجيل الخصم';
+        status.textContent = 'Could not post the discount: ' + error.message;
+        save.disabled = false; save.textContent = 'Record discount';
         return;
       }
       wrap.remove();
-      setStatus(`تم تسجيل مستند خصم ومرتجع رقم ${data?.document_number || number} بقيمة ${money(data?.total_credit)}.`, 'info');
+      setStatus(`Discount and return document posted: ${data?.document_number || number} worth ${money(data?.total_credit)}.`, 'info');
       if (typeof onDone === 'function') onDone(); else renderRoute(true);
     });
   }
 
-  // ---------- فاتورة شراء ----------
+  // ---------- Purchase invoice ----------
   async function openPurchaseDiscountReturn(purchaseInvoiceId) {
     if (!purchaseInvoiceId) return;
     const inv = await client.from('purchase_invoices').select('id,invoice_number,supplier_id,purchase_date').eq('id', purchaseInvoiceId).single();
-    if (inv.error) return alert('تعذر تحميل فاتورة الشراء: ' + inv.error.message);
+    if (inv.error) return alert('Could not load the purchase invoice: ' + inv.error.message);
 
     const [lines, materials, srl] = await Promise.all([
       client.from('purchase_lines').select('id,material_id,quantity,unit_price,color').eq('purchase_invoice_id', purchaseInvoiceId),
       client.from('materials').select('id,code,name,unit').eq('active', true),
       client.from('supplier_return_lines').select('purchase_line_id,quantity'),
     ]);
-    if (lines.error) return alert('تعذر تحميل بنود الشراء: ' + lines.error.message);
+    if (lines.error) return alert('Could not load the purchase lines: ' + lines.error.message);
     const purchaseLines = lines.data || [];
-    if (!purchaseLines.length) return alert('فاتورة الشراء ملهاش بنود.');
+    if (!purchaseLines.length) return alert('The purchase invoice has no lines.');
 
     const returnedRows = srl.data || [];
     const layers = await client.from('inventory_layers').select('source_purchase_line_id,remaining_quantity').in('source_purchase_line_id', purchaseLines.map((x) => x.id));
@@ -178,23 +178,23 @@
       const maxReturn = Math.min(Number(line.quantity || 0) - returned, available);
       return {
         id: line.id,
-        label: `${material?.code || ''} — ${material?.name || 'خامة'}${line.color ? ' / ' + line.color : ''} (مشتري ${num(line.quantity)}، رجع ${num(returned)}، متاح في المخزن ${num(available)})`,
+        label: `${material?.code || ''} — ${material?.name || 'material'}${line.color ? ' / ' + line.color : ''} (purchased ${num(line.quantity)}, returned ${num(returned)}, in stock ${num(available)})`,
         remaining: Math.max(maxReturn, 0),
         price: Number(line.unit_price || 0),
       };
     }).filter((x) => x.remaining > 0);
 
-    if (!info.length) return alert('مفيش كمية متاحة للرجوع من فاتورة الشراء دي.');
+    if (!info.length) return alert('No quantity is available to return on this purchase invoice.');
 
     const lineOptions = info.map((x, i) => `<option value="${x.id}" data-index="${i}">${esc(x.label)}</option>`).join('');
     const wrap = modalShell(
-      'خصم ومرتجع — شراء ' + inv.data.invoice_number,
-      'المستند بيرجع لفاتورة الشراء دي ويخصم من المخزون ومن حساب المورد.',
-      `<label>البند<select id="drLine" required>${lineOptions}</select></label>
-       <label>الكمية<input id="drQty" type="number" min="0.001" step="0.001" required value="1" /></label>
-       <label>تاريخ المستند<input id="drDate" type="date" required value="${localToday()}" /><span class="subtext">بصيغة يوم-شهر-سنة</span></label>
-       <label>السبب (مطلوب)<input id="drReason" maxlength="300" required placeholder="مثال: خامة بايظة / مقاس غلط" /></label>
-       <label>رقم المستند<input id="drNumber" maxlength="120" required value="PRET-${stamp()}" /></label>
+      'Discount and return — Purchase ' + inv.data.invoice_number,
+      'The document refers to this purchase invoice and deducts from stock and the supplier account.',
+      `<label>Line<select id="drLine" required>${lineOptions}</select></label>
+       <label>Quantity<input id="drQty" type="number" min="0.001" step="0.001" required value="1" /></label>
+       <label>Document date<input id="drDate" type="date" required value="${localToday()}" /><span class="subtext">as day-month-year</span></label>
+       <label>Reason (required)<input id="drReason" maxlength="300" required placeholder="e.g. damaged material / wrong size" /></label>
+       <label>Document number<input id="drNumber" maxlength="120" required value="PRET-${stamp()}" /></label>
        <div class="panel balance-warning" id="drPreview"></div>`
     );
 
@@ -209,8 +209,8 @@
       if (!line) return;
       qtyInput.max = String(line.remaining);
       const qty = Number(qtyInput.value || 0);
-      preview.innerHTML = `قيمة الخصم من المورد: <b>${money(qty * line.price)}</b> — المتاح للرجوع من البند: <b>${num(line.remaining)}</b>`;
-      if (qty > line.remaining) preview.innerHTML += `<br><b>الكمية أكبر من المتاح (${num(line.remaining)}).</b>`;
+      preview.innerHTML = `Supplier discount value: <b>${money(qty * line.price)}</b> — Available to return on the line: <b>${num(line.remaining)}</b>`;
+      if (qty > line.remaining) preview.innerHTML += `<br><b>Quantity is more than available (${num(line.remaining)}).</b>`;
     };
     lineSelect.addEventListener('change', refresh);
     qtyInput.addEventListener('input', refresh);
@@ -225,12 +225,12 @@
       const docDate = wrap.querySelector('#drDate')?.value || localToday();
       const save = wrap.querySelector('#discountReturnSave');
       if (!line) return;
-      if (!(qty > 0)) { status.className = 'modal-status error'; status.textContent = 'الكمية لازم تكون أكبر من صفر.'; return; }
-      if (qty > line.remaining) { status.className = 'modal-status error'; status.textContent = `الكمية أكبر من المتاح (${num(line.remaining)}).`; return; }
-      if (reason.length < 3) { status.className = 'modal-status error'; status.textContent = 'اكتب سبب الخصم.'; return; }
-      if (!number) { status.className = 'modal-status error'; status.textContent = 'رقم المستند مطلوب.'; return; }
+      if (!(qty > 0)) { status.className = 'modal-status error'; status.textContent = 'The quantity must be greater than zero.'; return; }
+      if (qty > line.remaining) { status.className = 'modal-status error'; status.textContent = `Quantity is more than available (${num(line.remaining)}).`; return; }
+      if (reason.length < 3) { status.className = 'modal-status error'; status.textContent = 'Enter the discount reason.'; return; }
+      if (!number) { status.className = 'modal-status error'; status.textContent = 'A document number is required.'; return; }
 
-      save.disabled = true; save.textContent = 'جارٍ التسجيل…'; status.className = 'modal-status info'; status.textContent = 'جارٍ تسجيل مستند الخصم…';
+      save.disabled = true; save.textContent = 'Posting…'; status.className = 'modal-status info'; status.textContent = 'Posting the discount document…';
       const { data, error } = await client.rpc('post_purchase_discount_return', {
         p_document_number: number,
         p_supplier_id: inv.data.supplier_id,
@@ -240,26 +240,26 @@
       });
       if (error) {
         status.className = 'modal-status error';
-        status.textContent = 'تعذر تسجيل الخصم: ' + error.message;
-        save.disabled = false; save.textContent = 'تسجيل الخصم';
+        status.textContent = 'Could not post the discount: ' + error.message;
+        save.disabled = false; save.textContent = 'Record discount';
         return;
       }
       wrap.remove();
-      setStatus(`تم تسجيل مستند خصم ومرتجع رقم ${data?.document_number || number} بقيمة ${money(data?.total)}.`, 'info');
+      setStatus(`Discount and return document posted: ${data?.document_number || number} worth ${money(data?.total)}.`, 'info');
       document.getElementById('purchaseDetailsModal')?.remove();
       renderRoute(true);
     });
   }
 
 
-  // مستند خصم على الفاتورة: مبلغ، من غير أي حركة مخزون. منفصل عن المرتجع.
+  // Invoice discount document: an amount with no stock movement. Separate from the return.
   async function openSaleDiscount(opts) {
     const invoiceId = typeof opts === 'string' ? opts : opts?.invoiceId;
     const onDone = typeof opts === 'object' ? opts?.onDone : null;
     if (!invoiceId) return;
 
     const inv = await client.from('invoices').select('id,sale_id,invoice_number,invoice_date').eq('id', invoiceId).single();
-    if (inv.error) return alert('تعذر تحميل الفاتورة: ' + inv.error.message);
+    if (inv.error) return alert('Could not load the invoice: ' + inv.error.message);
     const saleId = inv.data.sale_id;
 
     const [lines, rets, discs] = await Promise.all([
@@ -267,7 +267,7 @@
       client.from('returns').select('id').eq('sale_id', saleId),
       client.from('sale_discounts').select('id,amount').eq('sale_id', saleId),
     ]);
-    if (lines.error) return alert('تعذر تحميل بنود الفاتورة: ' + lines.error.message);
+    if (lines.error) return alert('Could not load the invoice lines: ' + lines.error.message);
     const saleLines = lines.data || [];
     const invoiceTotal = saleLines.reduce((s, l) => s + Number(l.quantity || 0) * Number(l.unit_price || 0), 0);
 
@@ -281,24 +281,24 @@
     const leftForDiscount = Math.max(invoiceTotal - returnedCredit - discounted, 0);
 
     const wrap = modalShell(
-      'خصم — فاتورة ' + inv.data.invoice_number,
-      'خصم بمبلغ على الفاتورة. مفيش أي حركة مخزون: القطع مش بترجع.',
+      'Discount — Invoice ' + inv.data.invoice_number,
+      'A discount amount on the invoice. No stock movement: pieces do not come back.',
       `<div class="panel note-panel">
-         إجمالي الفاتورة: <b>${money(invoiceTotal)}</b> — مرتجع مسجل: <b>${money(returnedCredit)}</b> — خصومات مسجلة: <b>${money(discounted)}</b> — المتاح للخصم: <b>${money(leftForDiscount)}</b>
+         Invoice total: <b>${money(invoiceTotal)}</b> — Returned: <b>${money(returnedCredit)}</b> — Discounts recorded: <b>${money(discounted)}</b> — Available to discount: <b>${money(leftForDiscount)}</b>
        </div>
        <div class="form-grid">
-         <label>مبلغ الخصم (مطلوب)<input id="sdAmount" type="number" min="0.01" step="0.01" required /></label>
-         <label>تاريخ الخصم<input id="sdDate" type="date" value="${new Date().toISOString().slice(0, 10)}" /></label>
+         <label>Discount amount (required)<input id="sdAmount" type="number" min="0.01" step="0.01" required /></label>
+         <label>Discount date<input id="sdDate" type="date" value="${new Date().toISOString().slice(0, 10)}" /></label>
        </div>
-       <label>السبب (مطلوب)<input id="sdReason" maxlength="300" required placeholder="مثال: خصم على السعر / تعويض تأخير" /></label>
-       <label>رقم المستند<input id="sdNumber" maxlength="120" required value="DSC-${stamp()}" /></label>
+       <label>Reason (required)<input id="sdReason" maxlength="300" required placeholder="e.g. price discount / late compensation" /></label>
+       <label>Document number<input id="sdNumber" maxlength="120" required value="DSC-${stamp()}" /></label>
        <div class="modal-status" id="saleDiscountStatus"></div>`,
-      'خصم'
+      'Discount'
     );
 
     const status = wrap.querySelector('#saleDiscountStatus');
     const saveBtn = wrap.querySelector('#discountReturnSave');
-    if (saveBtn) saveBtn.textContent = 'حفظ الخصم';
+    if (saveBtn) saveBtn.textContent = 'Save discount';
     const form = wrap.querySelector('form') || wrap;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -306,9 +306,9 @@
       const reason = String(wrap.querySelector('#sdReason').value || '').trim();
       const number = String(wrap.querySelector('#sdNumber').value || '').trim();
       const date = String(wrap.querySelector('#sdDate').value || '');
-      if (amount <= 0) { status.textContent = 'اكتب مبلغ الخصم.'; status.className = 'modal-status error'; return; }
-      if (reason.length < 3) { status.textContent = 'اكتب سبب الخصم (٣ حروف على الأقل).'; status.className = 'modal-status error'; return; }
-      status.textContent = 'جارٍ الحفظ…';
+      if (amount <= 0) { status.textContent = 'Enter the discount amount.'; status.className = 'modal-status error'; return; }
+      if (reason.length < 3) { status.textContent = 'Enter the discount reason (at least 3 characters).'; status.className = 'modal-status error'; return; }
+      status.textContent = 'Saving…';
       status.className = 'modal-status info';
       const { error } = await client.rpc('post_sale_discount', {
         p_sale_id: saleId,
@@ -318,7 +318,7 @@
         p_discount_date: date || null,
       });
       if (error) {
-        status.textContent = 'تعذر الحفظ: ' + error.message;
+        status.textContent = 'Could not save: ' + error.message;
         status.className = 'modal-status error';
         return;
       }
