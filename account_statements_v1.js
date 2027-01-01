@@ -8,20 +8,20 @@
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({
     '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&#34;'
   }[c]));
-  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' ج';
+  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' $';
   const dateLabel = (v) => v || '—';
 
   const kindLabel = {
-    sale: 'بيع',
-    clearance_sale: 'بيع تصفية',
-    return_redelivery: 'إعادة تسليم مرتجع',
-    collection: 'دفع',
-    return: 'مرتجع عميل',
-    opening_balance: 'رصيد افتتاحي',
-    invoice_cancellation: 'إلغاء فاتورة',
-    purchase: 'شراء',
-    supplier_payment: 'دفعة للمورد',
-    supplier_return: 'مرتجع شراء'
+    sale: 'Sale',
+    clearance_sale: 'Clearance sale',
+    return_redelivery: 'Return redelivery',
+    collection: 'Payment',
+    return: 'Customer return',
+    opening_balance: 'Opening balance',
+    invoice_cancellation: 'Invoice cancellation',
+    purchase: 'Purchase',
+    supplier_payment: 'Supplier payment',
+    supplier_return: 'Purchase return'
   };
 
   async function openStatement(type, id) {
@@ -29,7 +29,7 @@
     const entityTable = customerMode ? 'customers' : 'suppliers';
     const balanceView = customerMode ? 'v_customer_account_balances' : 'v_supplier_account_balances';
     const statementView = customerMode ? 'v_customer_account_statement' : 'v_supplier_account_statement';
-    const title = customerMode ? 'كشف حساب عميل' : 'كشف حساب مورد';
+    const title = customerMode ? 'Customer statement' : 'Supplier statement';
 
     document.getElementById('accountStatementModal')?.remove();
 
@@ -39,9 +39,9 @@
       client.from(statementView).select('event_date,event_type,event_label,reference,notes,debit_amount,credit_amount,running_balance').eq(customerMode ? 'customer_id' : 'supplier_id', id).order('event_date', { ascending: true })
     ]);
 
-    if (entityError) return alert('تعذر تحميل الحساب: ' + entityError.message);
-    if (balanceError) return alert('تعذر تحميل الرصيد: ' + balanceError.message);
-    if (statementError) return alert('تعذر تحميل كشف الحساب: ' + statementError.message);
+    if (entityError) return alert('Could not load the account: ' + entityError.message);
+    if (balanceError) return alert('Could not load the balance: ' + balanceError.message);
+    if (statementError) return alert('Could not load the statement: ' + statementError.message);
 
     const entity = entityRows?.[0];
     if (!entity) return;
@@ -51,18 +51,18 @@
 
     const summary = customerMode
       ? [
-          ['الرصيد الافتتاحي', money(balance.opening_receivable)],
-          ['العميل عليه (فواتير)', money(balance.billed_sales)],
-          ['العميل دفع (تحصيلات)', money(balance.collected)],
-          ['الباقي', money(Math.abs(Number(balance.net_balance || 0)))],
-          [Number(balance.net_balance || 0) < -0.004 ? 'الباقي ليه عندك' : 'الباقي عليه', Number(balance.net_balance || 0) < -0.004 ? money(Math.abs(balance.net_balance)) : money(balance.amount_due)]
+          ['Opening balance', money(balance.opening_receivable)],
+          ['Billed to customer (invoices)', money(balance.billed_sales)],
+          ['Customer paid (collections)', money(balance.collected)],
+          ['Balance', money(Math.abs(Number(balance.net_balance || 0)))],
+          [Number(balance.net_balance || 0) < -0.004 ? 'Balance in their favour' : 'Balance owed', Number(balance.net_balance || 0) < -0.004 ? money(Math.abs(balance.net_balance)) : money(balance.amount_due)]
         ]
       : [
-          ['الرصيد الافتتاحي', money(balance.opening_payable)],
-          ['إجمالي المشتريات', money(balance.purchases)],
-          ['مدفوع للمورد', money(balance.payments)],
-          ['مرتجعات الشراء', money(balance.returns_total)],
-          ['المستحق حاليًا', money(balance.payable_balance)]
+          ['Opening balance', money(balance.opening_payable)],
+          ['Total purchases', money(balance.purchases)],
+          ['Paid to supplier', money(balance.payments)],
+          ['Purchase returns', money(balance.returns_total)],
+          ['Currently due', money(balance.payable_balance)]
         ];
 
     const modal = document.createElement('div');
@@ -71,16 +71,16 @@
     modal.innerHTML = [
       '<div class="modal-card" role="dialog" aria-modal="true" style="max-width:1240px">',
       '<div class="modal-head">',
-      '<div><span class="eyebrow">' + esc(customerMode ? 'العملاء' : 'الموردين') + '</span><h3>' + title + '</h3><span>' + esc(entity.name) + (entity.code ? ' — ' + esc(entity.code) : '') + '</span></div>',
+      '<div><span class="eyebrow">' + esc(customerMode ? 'Customers' : 'Suppliers') + '</span><h3>' + title + '</h3><span>' + esc(entity.name) + (entity.code ? ' — ' + esc(entity.code) : '') + '</span></div>',
       '<button class="modal-close" id="closeAccountStatement">×</button>',
       '</div>',
       '<div class="stats-grid ' + (customerMode ? 'three' : '') + '" style="margin-bottom:14px">',
       summary.map((x) => '<div class="stat-card"><div><span>' + esc(x[0]) + '</span><strong>' + x[1] + '</strong></div></div>').join(''),
       '</div>',
       '<div class="toolbar" style="margin-bottom:12px">',
-      '<label>من<input id="statementFrom" type="date"></label>',
-      '<label>إلى<input id="statementTo" type="date"></label>',
-      '<button class="button secondary" id="statementReset">إظهار الكل</button>',
+      '<label>From<input id="statementFrom" type="date"></label>',
+      '<label>To<input id="statementTo" type="date"></label>',
+      '<button class="button secondary" id="statementReset">Show all</button>',
       '</div>',
       '<div id="statementBody"></div>',
       '</div>'
@@ -105,9 +105,9 @@
 
       body.innerHTML = typeof table === 'function'
         ? table(customerMode
-            ? ['التاريخ','الحركة','المرجع / البيان','عليه','دفع','الباقي']
-            : ['التاريخ','الحركة','المرجع / البيان','مدين','دائن','الرصيد'], rows, 'لا توجد حركة في الفترة المحددة.')
-        : '<div class="empty-state">لا توجد حركة في الفترة المحددة.</div>';
+            ? ['Date','Movement','Reference / details','owed','Payment','Balance']
+            : ['Date','Movement','Reference / details','Debit','Credit','Balance'], rows, 'No movements in the selected period.')
+        : '<div class="empty-state">No movements in the selected period.</div>';
     };
 
     document.getElementById('closeAccountStatement').onclick = () => modal.remove();
