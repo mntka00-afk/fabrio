@@ -8,7 +8,7 @@
     return window.__masna3iClient;
   }
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[c]));
-  const moneyLocal = (v) => new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(Number(v || 0)) + ' $';
+  const moneyLocal = (v) => '$' + new Intl.NumberFormat('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}).format(Number(v || 0));
 
   async function modelDetailViewV1() {
     const client = db();
@@ -56,17 +56,17 @@
     }).join('');
 
     document.getElementById('view').innerHTML =
-      '<div class="hero"><div><span class="eyebrow">Style cost</span><h2>' + esc(model.name) + ' — ' + esc(model.code) + '</h2><p>The source price is shown, and Override optional, and the date does not change retroactively.</p></div><button class="button secondary" data-nav="models">← Back to styles</button></div>' +
+      '<div class="hero"><div><span class="eyebrow">Style cost</span><h2>' + esc(model.name) + ' — ' + esc(model.code) + '</h2><p>The source price is shown, the override is optional, and history is not rewritten retroactively.</p></div><button class="button secondary" data-nav="models">← Back to styles</button></div>' +
       '<div class="stats-grid three">' +
         '<div class="stat-card"><div class="stat-icon">◈</div><div><span>Current cost</span><strong>' + (cost ? moneyLocal(cost.current_cost_per_piece) : '—') + '</strong><small>Last cut + Approved prices</small></div></div>' +
         '<div class="stat-card"><div class="stat-icon">◇</div><div><span>Planned cost</span><strong>' + moneyLocal(recipeTotal) + '</strong><small>Components + Variable cost</small></div></div>' +
-        '<div class="stat-card"><div class="stat-icon">▤</div><div><span>Variable cost</span><strong>' + moneyLocal(variableTotal) + '</strong><small>Additions Owner per piece</small></div></div>' +
+        '<div class="stat-card"><div class="stat-icon">▤</div><div><span>Variable cost</span><strong>' + moneyLocal(variableTotal) + '</strong><small>additions per piece</small></div></div>' +
       '</div>' +
-      '<div class="panel"><div class="panel-head"><div><h3>Style materials</h3><span>The price comes from the last purchase invoice, and Owner a different price can be approved.</span></div><button class="button" id="addModelMaterial">＋ Add material / trim</button></div>' +
-      '<div class="table-wrap"><table><thead><tr><th>Material</th><th>Usage / piece</th><th>Source price</th><th>Price Owner</th><th>Approved price</th><th>Source</th><th>Cost / piece</th><th></th></tr></thead><tbody>' +
+      '<div class="panel"><div class="panel-head"><div><h3>Style materials</h3><span>The price comes from the last purchase invoice, and the owner can approve a different price.</span></div><button class="button" id="addModelMaterial">＋ Add material / trim</button></div>' +
+      '<div class="table-wrap"><table><thead><tr><th>Material</th><th>Usage / piece</th><th>Source price</th><th>Owner price</th><th>Approved price</th><th>Source</th><th>Cost / piece</th><th></th></tr></thead><tbody>' +
       (materialRowsHtml || '<tr><td colspan="8" class="empty-cell">No materials added to the style yet.</td></tr>') +
       '</tbody></table></div></div>' +
-      '<div class="panel"><div class="panel-head"><div><h3>Variable cost</h3><span>A flexible space for any addition the Owner, such as stitching, pressing or finishing.</span></div><button class="button" id="addVariableCost">＋ Add variable cost</button></div>' +
+      '<div class="panel"><div class="panel-head"><div><h3>Variable cost</h3><span>A flexible space for any addition the owner wants, such as stitching, pressing or finishing.</span></div><button class="button" id="addVariableCost">＋ Add variable cost</button></div>' +
       '<div class="table-wrap"><table><thead><tr><th>Item</th><th>$ / piece</th><th>Notes</th><th></th><th></th></tr></thead><tbody>' +
       (variableRowsHtml || '<tr><td colspan="5" class="empty-cell">No variable costs added.</td></tr>') +
       '</tbody></table></div></div>' +
@@ -94,7 +94,7 @@
         '<div class="modal-backdrop" id="modelMaterialModal"><div class="modal-card"><div class="modal-head"><div><h3>Add material to the style</h3><span>The trim is deducted from stock by the quantity per piece at production.</span></div><button class="modal-close" id="closeModelMaterial">×</button></div>' +
         '<form id="modelMaterialForm" class="stack-form"><label>Material<select id="modelMaterialId" required><option value="">Select material</option>' + options + '</select></label>' +
         '<label>Quantity per piece<input id="modelMaterialQty" type="number" min="0" step="0.001" placeholder="e.g. 1 or 0.25" /></label>' +
-        '<label>Price Owner (optional)<input id="modelMaterialOverride" type="number" min="0" step="0.0001" placeholder="Leave empty to use the last purchase price" /></label>' +
+        '<label>Owner price (optional)<input id="modelMaterialOverride" type="number" min="0" step="0.0001" placeholder="Leave empty to use the last purchase price" /></label>' +
         '<div class="modal-actions"><button type="button" class="button secondary" id="cancelModelMaterial">Cancel</button><button type="submit" class="button">Save</button></div><div class="global-status" id="modelMaterialStatus"></div></form></div></div>'
       );
       const modal=document.getElementById('modelMaterialModal');
@@ -125,7 +125,7 @@
       const input=document.querySelector('.model-material-override[data-id="' + CSS.escape(id) + '"]');
       const value=(input && input.value || '').trim();
       const res=await client.from('model_materials').update({unit_cost_override:value===''?null:Number(value)}).eq('id',id);
-      if(res.error) return setStatus('Could not save the price Owner: '+res.error.message,'error');
+      if(res.error) return setStatus('Could not save the owner price: '+res.error.message,'error');
       await modelDetailViewV1();
     });
 
