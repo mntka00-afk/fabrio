@@ -158,7 +158,7 @@
 
 
     // ===== Invoice identity: the factory comes from settings, and the brand block is fixed in code =====
-    const CHIOUT = { name: 'Weftmill', phone: '0115 396 9767', whatsapp: '201153969767', mark: './chiout-mark.svg', wordmark: './chiout-wordmark.svg', qr: './chiout-qr.png' };
+    const CHIOUT = { name: 'Weftmill', phone: '0115 396 9767', whatsapp: '201153969767', mark: './weftmill-mark.svg', wordmark: './weftmill-wordmark.svg', qr: '' };
     const factory = window.__masna3iFactory || {};
     const facName = factory.name || 'Factory';
     const facPhones = (Array.isArray(factory.phones) ? factory.phones : []).filter(Boolean);
@@ -192,7 +192,7 @@
       ? '<div class="inv-wa"><img src="' + bigQr + '" alt="Factory WhatsApp" /><span>Scan the code and message us on WhatsApp</span></div>'
       : '<div class="inv-wa"><div class="inv-wa-placeholder">Factory WhatsApp code</div><span>Scan the code and message us on WhatsApp</span></div>';
     const pageFooter = '<div class="invoice-print-repeat">' + esc(facName) + ' — Sale invoice no. ' + esc(inv.invoice_number) + ' — ' + esc(inv.invoice_date) + '</div>';
-    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="rtl"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>Sale invoice</h1><p>No.: <b>' + esc(inv.invoice_number) + '</b></p><p>Date: ' + esc(inv.invoice_date) + '</p><p>Type: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
+    const a4 = pageFooter + '<article class="invoice-sheet a4" dir="ltr"><header class="inv-head">' + factoryBlock + '<div class="inv-title"><h1>Sale invoice</h1><p>No.: <b>' + esc(inv.invoice_number) + '</b></p><p>Date: ' + esc(inv.invoice_date) + '</p><p>Type: ' + kind + '</p></div>' + chioutBlock + '</header>' + waBlock
       + '<section class="invoice-info"><div><small>Customer</small><b>' + esc(customer) + '</b></div><div><small>Total</small><b>' + money(t.gross) + '</b></div></section>'
       + '<table class="inv-lines"><thead><tr><th>#</th><th>Style</th><th>Quantity</th><th>Piece price</th><th>Total</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock
@@ -211,7 +211,7 @@
         const amt = hasAgreed && x.agreed_line_total != null ? x.agreed_line_total : x.line_total;
         return '<tr><td>' + esc(md?.code || '—') + '</td><td>' + String(x.quantity) + '</td><td>' + money(amt) + '</td></tr>';
       }).join('') + '</tbody></table>';
-    const thermal = '<article class="invoice-sheet thermal" dir="rtl"><header class="th-head">'
+    const thermal = '<article class="invoice-sheet thermal" dir="ltr"><header class="th-head">'
       + (factory.logo_data_url ? '<img class="inv-logo th-logo" src="' + esc(factory.logo_data_url) + '" alt="' + esc(facName) + '" />' : '')
       + '<b>' + esc(facName) + '</b>' + facPhones.slice(0, 2).map((ph) => '<small dir="ltr">' + esc(ph) + '</small>').join('') + '</header>'
       + (bigQr ? '<div class="th-wa"><img src="' + bigQr + '" alt="Factory WhatsApp" /><span>WhatsApp</span></div>' : '')
