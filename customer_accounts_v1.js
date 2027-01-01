@@ -15,16 +15,16 @@
   const esc = (v) => String(v ?? '').replace(/[&<>'"]/g, (x) => ({
     '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&#34;'
   }[x]));
-  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' ج';
+  const money = (v) => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v || 0)) + ' $';
   const qty = (v) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(v || 0));
   const today = () => new Date().toISOString().slice(0, 10);
-  const kindLabel = (k) => k === 'cash' ? 'نقدية' : k === 'bank' ? 'بنك' : k || '—';
-  // جملة الرصيد بكلام عادي: مين ليه ومين عليه
+  const kindLabel = (k) => k === 'cash' ? 'Cash' : k === 'bank' ? 'Bank' : k || '—';
+  // Balance in plain words: who owes and who is owed
   const balanceSentence = (balance) => {
     const net = Number(balance?.net_balance || 0);
     const amount = money(Math.abs(net));
-    if (Math.abs(net) < 0.005) return 'الحساب مسدد بالكامل — مفيش باقي';
-    return net < 0 ? `الباقي ${amount} ليه عندك` : `الباقي ${amount} عليه`;
+    if (Math.abs(net) < 0.005) return 'Account fully settled — nothing outstanding';
+    return net < 0 ? `Balance ${amount} in the customer favour` : `Balance ${amount} owed`;
   };
 
   async function openMoneyAccountModal(onCreated) {
@@ -35,16 +35,16 @@
     modal.innerHTML = `
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="moneyAccountTitle">
         <div class="modal-head">
-          <div><span class="eyebrow">الحسابات المالية</span><h3 id="moneyAccountTitle">إضافة حساب نقدية / بنك</h3><span>الحساب يبدأ برصيد صفر؛ الرصيد الافتتاحي له مسار منفصل.</span></div>
+          <div><span class="eyebrow">Money accounts</span><h3 id="moneyAccountTitle">Add cash / bank account</h3><span>An account starts at zero; opening balances have their own path.</span></div>
           <button type="button" class="modal-close" data-close-money-account>×</button>
         </div>
         <form id="moneyAccountForm" class="stack-form">
-          <label>اسم الحساب<input id="moneyAccountName" required maxlength="120" placeholder="مثال: خزينة المصنع" /></label>
-          <label>النوع<select id="moneyAccountKind" required><option value="cash">نقدية</option><option value="bank">بنك</option></select></label>
+          <label>Account name<input id="moneyAccountName" required maxlength="120" placeholder="e.g. Factory cash" /></label>
+          <label>Type<select id="moneyAccountKind" required><option value="cash">Cash</option><option value="bank">Bank</option></select></label>
           <div id="moneyAccountStatus" class="modal-status"></div>
           <div class="modal-actions">
-            <button type="button" class="button secondary" data-close-money-account>إلغاء</button>
-            <button type="submit" class="button" id="saveMoneyAccount">حفظ الحساب</button>
+            <button type="button" class="button secondary" data-close-money-account>Cancel</button>
+            <button type="submit" class="button" id="saveMoneyAccount">Save account</button>
           </div>
         </form>
       </div>`;
@@ -63,7 +63,7 @@
       if (!name) return;
       submit.disabled = true;
       status.className = 'modal-status info';
-      status.textContent = 'جارٍ إنشاء الحساب…';
+      status.textContent = 'Creating the account…';
       try {
         const { data, error } = await c().from('money_accounts')
           .insert({ name, kind, active: true })
@@ -71,14 +71,14 @@
           .single();
         if (error) throw error;
         status.className = 'modal-status success';
-        status.textContent = 'تم إنشاء الحساب وتفعيله.';
+        status.textContent = 'The account was created and activated.';
         await new Promise((resolve) => setTimeout(resolve, 220));
         close();
         onCreated?.(data);
         window.renderRoute?.(true);
       } catch (err) {
         status.className = 'modal-status error';
-        status.textContent = 'تعذر إنشاء الحساب: ' + err.message;
+        status.textContent = 'Could not create the account: ' + err.message;
         submit.disabled = false;
       }
     });
@@ -105,7 +105,7 @@
 
     if (customerError || balanceError || invoiceError || statementError || accountsError) {
       const err = customerError || balanceError || invoiceError || statementError || accountsError;
-      alert('تعذر تحميل حساب العميل: ' + err.message);
+      alert('Could not load the customer account: ' + err.message);
       return;
     }
 
@@ -123,20 +123,20 @@
       <div class="modal-card" role="dialog" aria-modal="true" style="max-width:1280px">
         <div class="modal-head">
           <div>
-            <span class="eyebrow">حساب العميل</span>
+            <span class="eyebrow">Customer account</span>
             <h3>${esc(customer.name)} ${customer.code ? '— ' + esc(customer.code) : ''}</h3>
-            <span>${esc(customer.phone || customer.address || 'حساب العميل والفواتير والحركات المالية')}</span>
+            <span>${esc(customer.phone || customer.address || 'Customer account, invoices and money movements')}</span>
           </div>
           <div class="modal-actions">
-            <button type="button" class="button" id="customerAccountCollect">＋ تحصيل من العميل</button>
+            <button type="button" class="button" id="customerAccountCollect">＋ Receive from customer</button>
             <button type="button" class="modal-close" id="closeCustomerAccount">×</button>
           </div>
         </div>
 
         <div class="stats-grid three" style="margin-bottom:6px">
-          <div class="stat-card"><div><span>العميل عليه</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.filter((i) => !i.is_cancelled).length)} فاتورة</small></div></div>
-          <div class="stat-card"><div><span>العميل دفع</span><strong>${money(balance.collected)}</strong><small>كل التحصيلات المسجلة</small></div></div>
-          <div class="stat-card"><div><span>الباقي</span><strong>${money(Math.abs(Number(balance.net_balance || 0)))}</strong><small>${Number(balance.net_balance || 0) < -0.004 ? 'ليه عندك' : Number(balance.net_balance || 0) > 0.004 ? 'عليه' : 'مسدد بالكامل'}</small></div></div>
+          <div class="stat-card"><div><span>Billed to customer</span><strong>${money(balance.billed_sales)}</strong><small>${qty(invoices.filter((i) => !i.is_cancelled).length)} invoice</small></div></div>
+          <div class="stat-card"><div><span>Customer paid</span><strong>${money(balance.collected)}</strong><small>all recorded collections</small></div></div>
+          <div class="stat-card"><div><span>Balance</span><strong>${money(Math.abs(Number(balance.net_balance || 0)))}</strong><small>${Number(balance.net_balance || 0) < -0.004 ? 'in the customer favour' : Number(balance.net_balance || 0) > 0.004 ? 'owed' : 'fully settled'}</small></div></div>
         </div>
 
         <div class="panel note-panel" style="margin:0 0 14px"><b>${escapeHtml(balanceSentence(balance))}</b></div>
@@ -145,13 +145,13 @@
 
         <div class="panel" style="margin-bottom:14px">
           <div class="panel-head">
-            <div><h3>الفواتير</h3><span>الفواتير مستندات للمراجعة. الرصيد والتحصيل على حساب العميل ككل.</span></div>
+            <div><h3>Invoices</h3><span>Invoices are documents for review. The balance and collections are on the customer account as a whole.</span></div>
           </div>
           <div id="customerInvoices"></div>
         </div>
 
         <div class="panel">
-          <div class="panel-head"><div><h3>كشف الحساب</h3><span>عليه (فواتير) / دفع (تحصيلات) / الباقي — مرتبة زمنيًا.</span></div></div>
+          <div class="panel-head"><div><h3>Statement</h3><span>Debit (invoices) / credit (collections) / balance — in date order.</span></div></div>
           <div id="customerStatement"></div>
         </div>
       </div>`;
@@ -167,11 +167,11 @@
         <td>${esc(r.invoice_date || '—')}</td>
         <td>${money(r.invoice_total)}</td>
         <td>${money(r.net_total)}</td>
-        <td>${r.is_cancelled ? '<span class="status-pill neutral">ملغاة</span>' : esc(r.sale_kind === 'clearance_sale' ? 'بيع تصفية' : r.sale_kind === 'return_redelivery' ? 'إعادة تسليم مرتجع' : 'بيع عادي')}</td>
+        <td>${r.is_cancelled ? '<span class="status-pill neutral">Cancelled</span>' : esc(r.sale_kind === 'clearance_sale' ? 'Clearance sale' : r.sale_kind === 'return_redelivery' ? 'Return redelivery' : 'Regular sale')}</td>
       </tr>`).join('');
     modal.querySelector('#customerInvoices').innerHTML = invoiceRows
-      ? `<div class="table-wrap"><table><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>الصافي</th><th>نوع البيع</th></tr></thead><tbody>${invoiceRows}</tbody></table></div>`
-      : '<div class="empty-state"><b>لا توجد فواتير لهذا العميل حتى الآن.</b><span>عند تسجيل بيع باسم العميل ستظهر الفاتورة هنا.</span></div>';
+      ? `<div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Total</th><th>Net</th><th>Sale type</th></tr></thead><tbody>${invoiceRows}</tbody></table></div>`
+      : '<div class="empty-state"><b>No invoices for this customer yet.</b><span>Recording a sale for this customer will show the invoice here.</span></div>';
 
     const statementRows = (statement || []).map((r) => `<tr>
       <td>${esc(r.event_date || '—')}</td>
@@ -182,13 +182,13 @@
       <td><b>${money(r.running_balance)}</b></td>
     </tr>`).join('');
     modal.querySelector('#customerStatement').innerHTML = statementRows
-      ? `<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>المرجع / البيان</th><th>عليه</th><th>دفع</th><th>الباقي</th></tr></thead><tbody>${statementRows}</tbody></table></div>`
-      : '<div class="empty-state"><b>لا توجد حركة مالية.</b><span>سيظهر كشف الحساب بعد أول عملية بيع أو تحصيل.</span></div>';
+      ? `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Movement</th><th>Reference / details</th><th>owed</th><th>Payment</th><th>Balance</th></tr></thead><tbody>${statementRows}</tbody></table></div>`
+      : '<div class="empty-state"><b>No money movements yet.</b><span>The statement appears after the first sale or collection.</span></div>';
 
     const pane = modal.querySelector('#customerCollectionPane');
     const renderCollectionPane = () => {
       if (!activeAccounts.length) {
-        pane.innerHTML = '<div class="panel note-panel"><h3>الحساب النقدي / البنكي غير جاهز</h3><p>لا يوجد حساب نشط لاستلام التحصيل. أنشئ الحساب هنا وسيظهر بعدها في نفس العملية.</p><button type="button" class="button" id="createAccountFromCustomerCollection">＋ إنشاء حساب نقدية / بنك</button></div>';
+        pane.innerHTML = '<div class="panel note-panel"><h3>Cash / bank account not ready</h3><p>There is no active account to receive the collection. Create it here and it appears in the same flow.</p><button type="button" class="button" id="createAccountFromCustomerCollection">＋ Create cash / bank account</button></div>';
         modal.querySelector('#createAccountFromCustomerCollection').onclick = () => openMoneyAccountModal((created) => {
           activeAccounts.push(created);
           renderCollectionPane();
@@ -200,18 +200,18 @@
 
       pane.innerHTML = `
         <div class="panel" style="border:1px dashed #cbd5e1">
-          <div class="panel-head"><div><h3>تحصيل من ${esc(customer.name)}</h3><span>اكتب الدفعة الفعلية على حساب العميل. لا تحتاج لاختيار فاتورة، ويقدر يدفع أكتر من المستحق.</span></div><strong>${money(due)}</strong></div>
+          <div class="panel-head"><div><h3>Collection from ${esc(customer.name)}</h3><span>Enter the actual payment on the customer account. No invoice selection needed, and they can pay more than what is due.</span></div><strong>${money(due)}</strong></div>
           <div class="form-grid">
-            <label>مبلغ التحصيل<input id="customerCollectionAmount" type="number" min="0.01" step="0.01" placeholder="مثال: 1000" /></label>
-            <label>الحساب المستلم<select id="customerCollectionAccount"><option value="">اختر الحساب</option>${activeAccounts.map(a => '<option value="' + esc(a.id) + '">' + esc(a.name) + ' — ' + kindLabel(a.kind) + '</option>').join('')}</select></label>
+            <label>Collection amount<input id="customerCollectionAmount" type="number" min="0.01" step="0.01" placeholder="e.g. 1000" /></label>
+            <label>Receiving account<select id="customerCollectionAccount"><option value="">Select account</option>${activeAccounts.map(a => '<option value="' + esc(a.id) + '">' + esc(a.name) + ' — ' + kindLabel(a.kind) + '</option>').join('')}</select></label>
           </div>
           <div class="form-grid">
-            <label>تاريخ التحصيل<input id="customerCollectionDate" type="date" value="${today()}" required /></label>
-            <label>المرجع<input id="customerCollectionReference" maxlength="120" placeholder="رقم إيصال / تحويل (اختياري)" /></label>
+            <label>Collection date<input id="customerCollectionDate" type="date" value="${today()}" required /></label>
+            <label>Reference<input id="customerCollectionReference" maxlength="120" placeholder="Receipt / transfer number (optional)" /></label>
           </div>
-          <label>ملاحظات<input id="customerCollectionNotes" maxlength="300" placeholder="ملاحظات (اختياري)" /></label>
-          <div class="allocation-total"><span>الباقي بعد التحصيل</span><strong id="customerAfterCollection">${money(due)}</strong></div>
-          <div class="modal-actions"><button type="button" class="button secondary" id="cancelCustomerCollection">إغلاق التحصيل</button><button type="button" class="button" id="saveCustomerCollection">حفظ التحصيل</button></div>
+          <label>Notes<input id="customerCollectionNotes" maxlength="300" placeholder="Notes (optional)" /></label>
+          <div class="allocation-total"><span>Balance after collection</span><strong id="customerAfterCollection">${money(due)}</strong></div>
+          <div class="modal-actions"><button type="button" class="button secondary" id="cancelCustomerCollection">Close collection</button><button type="button" class="button" id="saveCustomerCollection">Save collection</button></div>
           <div id="customerCollectionStatus" class="modal-status"></div>
         </div>`;
 
@@ -222,9 +222,9 @@
       const refresh = () => {
         const n = Number(amount.value || 0);
         const left = due - n;
-        after.textContent = left < -0.004 ? money(Math.abs(left)) + ' لصالح العميل' : money(Math.max(left, 0));
+        after.textContent = left < -0.004 ? money(Math.abs(left)) + ' in the customer favour' : money(Math.max(left, 0));
         status.className = 'modal-status';
-        status.textContent = left < -0.004 ? 'الدفعة أكبر من المستحق: الفرق هيسجل رصيد لصالح العميل.' : '';
+        status.textContent = left < -0.004 ? 'The payment is more than what is due: the difference is recorded as customer credit.' : '';
       };
       amount.addEventListener('input', refresh);
       modal.querySelector('#cancelCustomerCollection').onclick = () => { pane.style.display = 'none'; };
@@ -232,12 +232,12 @@
       save.onclick = async () => {
         const n = Number(amount.value || 0);
         const accountId = modal.querySelector('#customerCollectionAccount').value;
-        if (!(n > 0)) return status.textContent = 'مبلغ التحصيل يجب أن يكون أكبر من صفر.';
-        if (!accountId) return status.textContent = 'اختر الحساب المستلم.';
+        if (!(n > 0)) return status.textContent = 'The collection amount must be greater than zero.';
+        if (!accountId) return status.textContent = 'Select the receiving account.';
         save.disabled = true;
-        save.textContent = 'جارٍ الحفظ…';
+        save.textContent = 'Saving…';
         status.className = 'modal-status info';
-        status.textContent = 'جارٍ تسجيل الحركة على حساب العميل…';
+        status.textContent = 'Posting the movement on the customer account…';
         try {
           const { error } = await supabase.rpc('post_customer_collection_account', {
             p_customer_id: customerId,
@@ -249,7 +249,7 @@
           });
           if (error) throw error;
           status.className = 'modal-status success';
-          status.textContent = 'تم تسجيل التحصيل على حساب العميل الفعلي.';
+          status.textContent = 'The collection was posted on the customer actual account.';
           setTimeout(() => {
             modal.remove();
             clearReadCache();
@@ -257,9 +257,9 @@
           }, 350);
         } catch (err) {
           status.className = 'modal-status error';
-          status.textContent = 'تعذر تسجيل التحصيل: ' + err.message;
+          status.textContent = 'Could not post the collection: ' + err.message;
           save.disabled = false;
-          save.textContent = 'حفظ التحصيل';
+          save.textContent = 'Save collection';
         }
       };
     };
@@ -277,12 +277,12 @@
     document.getElementById('customerPickerModal')?.remove();
     const supabase = c();
     supabase.from('customers').select('id,code,name').eq('active', true).order('name').then(async ({ data: customers, error }) => {
-      if (error) return alert('تعذر تحميل العملاء: ' + error.message);
+      if (error) return alert('Could not load customers: ' + error.message);
       const ids = (customers || []).map((x) => x.id);
       let balances = [];
       if (ids.length) {
         const res = await supabase.from('v_customer_account_balances').select('customer_id,code,name,amount_due,customer_credit').in('customer_id', ids);
-        if (res.error) return alert('تعذر تحميل أرصدة العملاء: ' + res.error.message);
+        if (res.error) return alert('Could not load customer balances: ' + res.error.message);
         balances = res.data || [];
       }
       const byId = new Map(balances.map((x) => [x.customer_id, x]));
@@ -294,12 +294,12 @@
       modal.className = 'modal-backdrop';
       modal.innerHTML = `
         <div class="modal-card" role="dialog" aria-modal="true" style="max-width:900px">
-          <div class="modal-head"><div><span class="eyebrow">التحصيلات</span><h3>اختيار حساب العميل</h3><span>اختر العميل أولًا؛ الفواتير ستظهر داخل حسابه.</span></div><button type="button" class="modal-close" id="closeCustomerPicker">×</button></div>
+          <div class="modal-head"><div><span class="eyebrow">Collections</span><h3>Choose a customer account</h3><span>Choose the customer first; the invoices appear inside their account.</span></div><button type="button" class="modal-close" id="closeCustomerPicker">×</button></div>
           <div class="panel" style="margin:0">${debtors.length ? `
-            <div class="table-wrap"><table><thead><tr><th>العميل</th><th>المستحق</th><th>الرصيد لصالحه</th><th>الإجراء</th></tr></thead><tbody>
-              ${debtors.map((x) => `<tr><td><b>${esc(x.name)}</b><br><span class="subtext">${esc(x.code || '')}</span></td><td><b>${money(x.amount_due)}</b></td><td>${money(x.customer_credit)}</td><td><button type="button" class="button" data-pick-customer="${esc(x.customer_id)}">فتح الحساب</button></td></tr>`).join('')}
+            <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Due</th><th>Credit balance</th><th>Action</th></tr></thead><tbody>
+              ${debtors.map((x) => `<tr><td><b>${esc(x.name)}</b><br><span class="subtext">${esc(x.code || '')}</span></td><td><b>${money(x.amount_due)}</b></td><td>${money(x.customer_credit)}</td><td><button type="button" class="button" data-pick-customer="${esc(x.customer_id)}">Open account</button></td></tr>`).join('')}
             </tbody></table></div>`
-            : '<div class="empty-state"><b>لا توجد حسابات عملاء عليها مستحق حاليًا.</b><span>عند تسجيل فاتورة باسم عميل مسجل، سيظهر حسابه هنا.</span></div>'}
+            : '<div class="empty-state"><b>No customer accounts currently have an amount due.</b><span>Recording an invoice for a registered customer shows their account here.</span></div>'}
           </div>
         </div>`;
       document.body.appendChild(modal);
@@ -362,7 +362,7 @@
       toggle.disabled = true;
       c().from('money_accounts').update({ active: next }).eq('id', id).then(({ error }) => {
         if (error) {
-          alert('تعذر تغيير حالة الحساب: ' + error.message);
+          alert('Could not change the account status: ' + error.message);
           toggle.disabled = false;
         } else {
           window.renderRoute?.(true);
