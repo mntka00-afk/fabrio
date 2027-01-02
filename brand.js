@@ -6,7 +6,7 @@ window.BRAND = {
   tagline: 'Production made simple',
   subtitle: 'Garment Factory Management',
   supportEmail: 'hello@weftmill.example',
-  supportPhone: '+1 415 555 0100',
+  supportPhone: '+20 102 844 0402',
   supportWhatsapp: '',
   locale: 'en-GB',
   currency: 'USD',
