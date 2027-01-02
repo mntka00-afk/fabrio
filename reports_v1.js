@@ -171,8 +171,8 @@
       document.getElementById('view').innerHTML = `
         <div class="hero"><div><h2>Decision centre</h2><p>Every number here is clickable — it opens the document or account behind it. The numbers come from the original movements in the selected period.</p></div>
           <div class="hero-actions">
-            <input type="date" id="reportFrom" value="${from}" class="inline-input" />
-            <input type="date" id="reportTo" value="${to}" class="inline-input" />
+            <input type="date" id="reportFrom" value="${from}" class="inline-input" style="width:auto;min-width:168px" />
+            <input type="date" id="reportTo" value="${to}" class="inline-input" style="width:auto;min-width:168px" />
             <button class="button secondary" id="applyReportFilter">Refresh period</button>
           </div>
         </div>
